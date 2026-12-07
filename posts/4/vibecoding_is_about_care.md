@@ -14,34 +14,34 @@ aiAssisted: true
 # Vibecoding Isn't About the Code
 
 Everyone can build software now.
-
-Type a prompt, wait a few minutes, get an app. It runs. It mostly works. Ship it.
-
-And that's exactly where most people stop.
+Type a prompt, wait a few minutes, get an app. It runs. It mostly works.
+And that's exactly where most people stop. 
 
 ## Build, Ship, Move On
 
-The typical vibecoded project looks like this: someone has an idea, generates it, posts a screenshot, and moves on to the next one.
+The typical vibecoded project looks like this: someone has an idea, generates it, posts a screenshot, move on to the next thing.
 
-Nobody ever tried the empty state, resized the window, or read the error message. And nobody used it for longer than the demo took to record.
+Nobody checked what happens when there's no data. Nobody resized the window or deliberately tried to break something. Nobody questioned whether a feature actually needed to exist.
 
-I don't want to use products like this.
+I don't want to use products like this. 
 
-You can feel it within seconds. The buttons that almost line up. The loading spinner that never ends. The feature that exists because it was easy to generate, not because anyone needed it.
+You can feel it within seconds. Something looks slightly off, an error message doesn't help you, or a feature makes a simple task unnecessarily complicated.
 
-The code isn't the problem. Often the code is fine.
+The code isn't necessarily the problem.
 
-The problem is that nobody cared.
+The problem is that nobody cared enough to make it better.
 
 ## Care Is the Differentiator
 
 When code was expensive, effort was a filter. If you spent six months building something, you probably cared at least a little.
 
-That filter is gone. So care is now the only thing left that separates mid-to-okay software from great software.
+*That filter is gone.* 
 
-Care is using your own product every day and fixing the thing that annoys you on day three. It's deleting a feature that doesn't earn its place, and asking the AI for a fifth iteration when the fourth was "good enough".
+So care is now the only thing left that separates mid-to-okay software from great software.
 
-AI made the first 90% nearly free. The last 10% still costs what it always did: attention.
+Care is using your own product every day and fixing the thing that annoys you on day three. It's deleting a feature that doesn't earn its place. It's maintaining your software months after the excitement of building it has worn off.
+
+AI made building the first 80% nearly free. The last 20% still costs what it always did: attention, judgement, understanding and patience.
 
 > The model writes the code. You decide whether it's good.
 
