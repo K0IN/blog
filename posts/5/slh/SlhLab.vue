@@ -54,15 +54,15 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 // bar, a band of the tree or a row of the table.
 const TOP = P.d - 1;
 const TLDR: Record<string, [string, string]> = {
-    r: ['R', 'A value mixed into the message hash. This demo signs deterministically, so the same message always gets the same R.'],
-    msg: ['Message', 'Hash R and your message. The result picks the bottom leaf, so the FORS key, and which secret each FORS row reveals.'],
-    fors: ['FORS', `Reveals one secret per row plus its neighbours. The verifier rebuilds the ${P.k} row roots and hashes them into the FORS public key.`],
-    pk: ['Public key', 'The top root has to equal your public key. If it does, every step below checked out and the signature is valid.'],
+    r: ['R', 'The message randomizer. This demo signs deterministically, so the same key and message give the same R.'],
+    msg: ['Message', 'Hash R, the public seed, the published root and your message. The digest selects a FORS key and one secret in each row.'],
+    fors: ['FORS', `Reveals one secret per row and its Merkle path. The verifier rebuilds the ${P.k} row roots and hashes them together to get the FORS public key.`],
+    pk: ['Published root', 'Compare the computed top root with the root in your SLH-DSA public key. If they match, the signature is valid.'],
 };
 for (let j = 0; j <= TOP; j++) {
     const signs = j === 0 ? 'the FORS public key' : `the root of the layer ${j - 1} tree`;
     const end = j === TOP ? 'Climbing up gives the top root.' : `Climbing up gives the root that layer ${j + 1} signs.`;
-    TLDR[`l${j}`] = [`Layer ${j}${j === TOP ? ' (top)' : ''}`, `A WOTS+ key signs ${signs}. The verifier recovers its public key from the signature. ${end}`];
+    TLDR[`l${j}`] = [`Layer ${j}${j === TOP ? ' (top)' : ''}`, `A WOTS+ key signs ${signs}. The verifier recovers its public key from the signed value and the signature. ${end}`];
 }
 const step = ref<string | null>(null);
 const segStep = (id: string) => (id.startsWith('ht') ? `l${id.slice(2)}` : id);
@@ -79,7 +79,7 @@ doSign();
     <div class="slh-lab">
         <div class="slh-title">
             <span>A complete signature</span>
-            <small>{{ P.sigBytes.toLocaleString('en-US') }} bytes · public key {{ hex(keys.pk.root, 4) }}…</small>
+            <small>{{ P.sigBytes.toLocaleString('en-US') }} bytes · published root {{ hex(keys.pk.root, 4) }}…</small>
         </div>
 
         <div class="slh-row">
@@ -141,7 +141,7 @@ doSign();
                 {{ fmt(toyCount.forsKeys) }} FORS keys × {{ toyCount.forsPerKey }} secrets = {{ fmt(toyCount.fors) }}<br />
                 <strong>{{ fmt(toyCount.total) }} secrets</strong>, all computed from one {{ P.n }} byte secret seed.
             </div>
-            <div class="slh-muted">A real SLH-DSA-SHA2-128s key: about 2<sup>{{ realBits.toFixed(1) }}</sup> secrets, from the same 16 byte seed.</div>
+            <div class="slh-muted">SLH-DSA-SHA2-128s derives about 2<sup>{{ realBits.toFixed(1) }}</sup> secrets from a 16-byte secret seed.</div>
         </div>
     </div>
 </template>

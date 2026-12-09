@@ -83,7 +83,7 @@ const drawing = computed(() => {
                         tip = `layer ${j} · tree ${t} · leaf ${i}\nA WOTS+ public key. Its secret key signs ${below}.`;
                     } else if (z === P.hp) {
                         tip = j === D - 1
-                            ? `top root\nThis is the SLH-DSA public key.`
+                            ? `top root\nThis root and the public seed form the SLH-DSA public key.`
                             : `root of layer ${j} tree ${t}\nSigned by layer ${j + 1} tree ${Math.floor(t / LEAVES)}, leaf ${t % LEAVES}.`;
                     } else {
                         tip = `layer ${j} · tree ${t}\nHash of the two nodes below.`;
@@ -147,7 +147,7 @@ function onTap(e: MouseEvent) {
 }
 
 const LABELS = [
-    { y: 34, t: 'public key' },
+    { y: 34, t: 'published root' },
     { y: 66, t: 'layer 2 · 1 tree', real: '128s: 1 tree, 512 leaves' },
     { y: 112, t: '↓ signs', dim: true },
     { y: 155, t: 'layer 1 · 4 trees', real: '128s: 5 layers like this' },
@@ -162,7 +162,7 @@ const LABELS = [
 
 <template>
     <svg ref="el" class="ht" :class="{ hostile, compact }" :viewBox="`0 0 ${VB_W} ${VB_H}`" role="img" @mousemove="onMove" @mouseleave="onLeave" @click="onTap"
-        aria-label="The whole hypertree: every WOTS+ leaf signs the root of the tree below it, the bottom leaves sign FORS keys, a FORS key signs the message. The path used by this signature is highlighted.">
+        aria-label="The highlighted path starts at the selected FORS key. Its public key is signed by a bottom WOTS+ key. At each higher layer, a WOTS+ key signs the root below it. The path ends at the published root.">
         <rect v-for="b in BANDS" :key="b.id" class="band" :class="{ on: step === b.id }" x="0" :y="b.y0 + 2" :width="VB_W" :height="b.y1 - b.y0 - 4" />
         <template v-for="l in compact ? [] : LABELS" :key="l.t + l.y">
             <text class="side" :class="{ dim: l.dim }" x="0" :y="l.y + 3">{{ l.t }}</text>
@@ -177,7 +177,7 @@ const LABELS = [
         </rect>
 
         <text class="val" :x="nodeX(2, 0, P.hp, 0) + 12" :y="ROWS[2].y[0] + 4">{{ hex(trace.root, 2) }}
-            <tspan class="cmp">{{ trace.ok ? '= your public key' : `≠ your public key ${hex(publicKey, 2)}` }}</tspan>
+            <tspan class="cmp">{{ trace.ok ? '= published root' : `≠ published root ${hex(publicKey, 2)}` }}</tspan>
         </text>
         <text class="msg" :x="msgX" :y="MSG_Y + 3" text-anchor="middle">your message</text>
     </svg>
