@@ -1,0 +1,370 @@
+/* Shared look for the SLH-DSA labs: flat, square, hairlines, small mono
+   labels. Colour is only used to mark state. Blog theme variables only. */
+
+.vp-doc {
+    counter-reset: slh-lab;
+}
+
+.slh-lab {
+    --slh-signer: var(--primary);
+    --slh-attacker: var(--danger);
+    --slh-public: var(--success);
+    --slh-secret: var(--secondary);
+    --slh-mono: 'Fira Code', 'SF Mono', Monaco, 'Roboto Mono', ui-monospace, monospace;
+    --slh-line: var(--border-color);
+
+    counter-increment: slh-lab;
+    margin: calc(var(--blog-space-large) * 1.25) 0;
+    padding: 1.25rem;
+    border: 1px solid var(--slh-line);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--blog-font-size-sm);
+    line-height: 1.5;
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.slh-lab,
+.slh-lab * {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .slh-lab {
+        padding: 0.9rem;
+    }
+}
+
+/* small spaced-out mono label, used for every heading inside a lab */
+.slh-title,
+.slh-role,
+.slh-lab button,
+.slh-lab th,
+.slh-legend,
+.slh-why strong {
+    font-family: var(--slh-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+}
+
+.slh-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--slh-line);
+    letter-spacing: 0.22em;
+}
+
+.slh-title::before {
+    content: counter(slh-lab, decimal-leading-zero);
+    color: var(--text-muted);
+}
+
+/* secondary details (key fingerprints, sizes) are left out */
+.slh-title small {
+    display: none;
+}
+
+.slh-sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+}
+
+@media (max-width: 640px) {
+    .slh-sides {
+        grid-template-columns: 1fr;
+    }
+}
+
+.slh-side {
+    --role: var(--slh-signer);
+    border-top: 1px solid var(--role);
+    padding-top: 0.75rem;
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+}
+
+.slh-side.attacker {
+    --role: var(--slh-attacker);
+}
+
+.slh-side.neutral {
+    --role: var(--slh-line);
+}
+
+.slh-role {
+    color: var(--role);
+}
+
+.neutral > .slh-role {
+    color: var(--text-muted);
+}
+
+.slh-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.slh-lab button {
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--slh-line);
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+    transition: color var(--blog-transition-fast), border-color var(--blog-transition-fast);
+}
+
+.slh-lab button:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--text);
+}
+
+.slh-lab button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.slh-lab button:focus-visible,
+.slh-lab input:focus-visible,
+.slh-lab select:focus-visible {
+    outline: 1px solid var(--text);
+    outline-offset: 2px;
+}
+
+.slh-lab input[type='text'],
+.slh-lab select {
+    font: inherit;
+    font-family: var(--slh-mono);
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--slh-line);
+    padding: 0.4rem 0;
+}
+
+.slh-lab input[type='text'] {
+    flex: 1 1 8rem;
+    width: 100%;
+}
+
+.slh-lab input[type='text']:focus {
+    outline: none;
+    border-bottom-color: var(--text);
+}
+
+.slh-lab input[type='text']:disabled {
+    color: var(--text-muted);
+}
+
+.slh-lab select {
+    border: 1px solid var(--slh-line);
+    padding: 0.35rem 0.5rem;
+    background: var(--bg-light);
+}
+
+.slh-lab input[type='range'] {
+    flex: 1 1 8rem;
+    accent-color: var(--text-muted);
+}
+
+.slh-lab input[type='checkbox'],
+.slh-lab input[type='radio'] {
+    accent-color: var(--text-muted);
+}
+
+.slh-lab label {
+    color: var(--text-muted);
+}
+
+.slh-mono {
+    font-family: var(--slh-mono);
+    overflow-wrap: anywhere;
+}
+
+.slh-muted {
+    color: var(--text-muted);
+}
+
+.slh-ok {
+    color: var(--slh-public);
+    font-weight: 500;
+}
+
+.slh-bad {
+    color: var(--slh-attacker);
+    font-weight: 500;
+}
+
+.slh-verdict {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--slh-line);
+    font-family: var(--slh-mono);
+    font-size: var(--blog-font-size-xs);
+}
+
+.slh-verdict.ok {
+    border-color: var(--slh-public);
+}
+
+.slh-verdict.bad {
+    border-color: var(--slh-attacker);
+}
+
+/* the message the attacker is currently trying */
+.slh-candidate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6rem;
+}
+
+.slh-candidate strong {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.slh-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    color: var(--text-muted);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+}
+
+.slh-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.slh-swatch {
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 1px solid var(--slh-line);
+    display: inline-block;
+    flex: none;
+}
+
+.slh-digits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    font-family: var(--slh-mono);
+}
+
+.slh-digit {
+    width: 1.6rem;
+    height: 1.6rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--slh-line);
+}
+
+.slh-digit.csum {
+    border-style: dashed;
+    border-color: var(--slh-secret);
+}
+
+.slh-digit.off {
+    opacity: 0.3;
+}
+
+.slh-lab table.slh-table {
+    display: table;
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: var(--blog-font-size-xs);
+}
+
+.slh-lab table.slh-table tr {
+    background: transparent;
+    border: 0;
+}
+
+.slh-lab table.slh-table th,
+.slh-lab table.slh-table td {
+    text-align: left;
+    padding: 0.4rem 0.6rem 0.4rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--slh-line);
+    vertical-align: top;
+    background: transparent;
+}
+
+.slh-lab table.slh-table td {
+    font-size: inherit;
+}
+
+.slh-lab table.slh-table th {
+    color: var(--text-muted);
+    font-size: 0.62rem;
+}
+
+/* the things to try */
+.slh-lab ul.slh-quests {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+}
+
+.slh-lab ul.slh-quests li {
+    list-style: none;
+    margin: 0;
+    padding-left: 1.7rem;
+    position: relative;
+    color: var(--text);
+    transition: color var(--blog-transition-normal);
+}
+
+.slh-lab ul.slh-quests li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.3rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 1px solid var(--text-muted);
+    transition: background var(--blog-transition-normal), border-color var(--blog-transition-normal);
+}
+
+.slh-lab ul.slh-quests li.done {
+    color: var(--text-muted);
+}
+
+.slh-lab ul.slh-quests li.done::before {
+    border-color: var(--slh-public);
+    background: var(--slh-public);
+}
+
+.slh-why {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--slh-line);
+    color: var(--text-muted);
+}
+
+.slh-why strong {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--slh-public);
+}
+
+/* words in the post text that match a colour in the pictures */
+.vp-doc .slh-secret {
+    color: var(--secondary);
+    font-weight: 500;
+}
