@@ -23,16 +23,16 @@ import ForsTreeFig from './slh/ForsTreeFig.vue'
 import SlhLab from './slh/SlhLab.vue'
 </script>
 
-Lately there is a lot of movement in the crypto / security world, the [NSA advised anyone to transition to Post quantum Cryptography (PQC) algorithms](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).\
-There is a lot of speculation out there, why this is sunddenly happening, [Yes, P-256 is probably cooked](https://www.int08h.com/post/how-cooked-are-your-keys/), [Goldilocks and Elliptic Curve Cryptography](https://www.johndcook.com/blog/2026/12/06/ed448/), [Antrphics statement](https://www.anthropic.com/news/joint-statement-cryptography).
+Lately there is a lot of movement in the crypto / security world, the [NSA advised anyone to transition to post-quantum cryptography (PQC) algorithms](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).\
+There is a lot of speculation out there, why this is suddenly happening, [Yes, P-256 is probably cooked](https://www.int08h.com/post/how-cooked-are-your-keys/), [Goldilocks and Elliptic Curve Cryptography](https://www.johndcook.com/blog/2026/12/06/ed448/), [Anthropic's statement](https://www.anthropic.com/news/joint-statement-cryptography).
 
-This prompted alot of projects to move to PQC and one tool (i really like) stood out: [minisign](https://jedisct1.github.io/minisign/).
-There is a [great post from the creator of minisign](https://00f.net/2026/12/04/minisign2/) , on why they switched to SLH-DSA (SPHINCS+).
+This prompted a lot of projects to move to PQC and one tool (I really like) stood out: [minisign](https://jedisct1.github.io/minisign/).
+There is a [great post from the creator of minisign](https://00f.net/2026/12/04/minisign2/), on why they switched to SLH-DSA (SPHINCS+).
 
-So i was intrigued, how does SLH-DSA work, how do they build a signing algorithm from "just a hash function", and how can this be secure?
+So I was intrigued, how does SLH-DSA work, how do they build a signing algorithm from "just a hash function", and how can this be secure?
 
 > [!WARNING]  
-> I'm not a cryptography expert, i might get stuff wrong, this is only to show the concepts as i understand them.
+> I'm not a cryptography expert, I might get stuff wrong, this is only to show the concepts as I understand them.
 
 ## What we are building
 
@@ -44,10 +44,10 @@ SLH-DSA builds all of this out of one **hash function**.
 What are the properties of this hash function:
 
 - The same input always gives the same output.
-- This is a one way operation, you can always go from input to output but you can never recover the input from the output (Forward is easy, backward is impossible).
-- It can handle inputs of any lengt and returns an output of a fixed size.
+- This is a one-way operation, you can always go from input to output but you can never recover the input from the output (forward is easy, backward is impossible).
+- It can handle inputs of any length and returns an output of a fixed size.
 
-Every below, is a toy (very small scale) example, in the real algo, this is ofcause scaled up.
+Everything below is a toy (very small scale) example. In the real algo, this is of course scaled up.
 
 ## 1. Signing one hex digit with a hash chain
 
@@ -161,7 +161,7 @@ Make eight WOTS+ key pairs. Each has its own grid of chains from step 2, with it
 
 Hash the chain ends in each grid together, just like in step 2. Each box in the bottom row is **one WOTS+ public key**. These boxes are the **leaves**.
 
-Build the tree from the bottom up. Take two neighbours and hash them together. The result is the box above them. The picture shows only the first four hex digits of each value. The demo hashes the full values, along with a public seed and the node's address.
+Build the tree from the bottom up. Take two neighbours and hash them together. The result is the box above them. The picture shows only the first four hex digits of each value. The demo hashes the full values, along with a public seed<sup><a id="ref-seed" href="#note-seed" role="doc-noteref" aria-label="Footnote 3, public seed definition">[3]</a></sup> and the node's address<sup><a id="ref-addr" href="#note-addr" role="doc-noteref" aria-label="Footnote 4, address definition">[4]</a></sup>.
 
 `hash(a80c, bdda)` → `a3c6`
 
@@ -197,7 +197,7 @@ Changing the key or a yellow value changes the input to the next hash. For a dif
 
 <ClientOnly><MerkleFig label="You sign with key 2, the verifier hashes up" show="verify" /></ClientOnly>
 
-The three yellow values are called the **authentication path**. The WOTS+ signature and that path together are an **XMSS signature**<sup><a id="ref-xmss" href="#note-xmss" role="doc-noteref" aria-label="Footnote 3, XMSS definition">[3]</a></sup>.
+The three yellow values are called the **authentication path**. The WOTS+ signature and that path together are an **XMSS signature**<sup><a id="ref-xmss" href="#note-xmss" role="doc-noteref" aria-label="Footnote 5, XMSS definition">[5]</a></sup>.
 
 ::: details What if the attacker brings their own key?
 The attacker makes their own WOTS+ key and claims it is your key 2. They send your three yellow values along.
@@ -220,26 +220,19 @@ In SLH-DSA, the message hash picks a bottom leaf. Two messages can land on the s
 
 ## 4. FORS signs the changing message
 
-Each bottom WOTS+ key signs the public key of one **FORS**<sup><a id="ref-fors" href="#note-fors" role="doc-noteref" aria-label="Footnote 4, FORS definition">[4]</a></sup> forest. The forest signs the changing message digest. Its public key stays the same. So the WOTS+ key always signs the same value. Signing it again reveals the same chain values, so nothing new leaks.
+The trick: the bottom WOTS+ key never signs your message. It always signs the same value, the public key of a **FORS**<sup><a id="ref-fors" href="#note-fors" role="doc-noteref" aria-label="Footnote 6, FORS definition">[6]</a></sup> key. Signing the same value again reveals the same chain values. Nothing new leaks.
 
-**What is a FORS key pair?** Picture a grid of secrets.
+The FORS key signs your message instead. Unlike WOTS+, it can sign a few times before it gets weak.
 
-- The **FORS secret key** is the whole grid. Each row has the same number of secrets.
-- Each row forms a Merkle tree. Hash all the row roots together to get the **FORS public key**.
+**Building a FORS key.** Make four rows of eight random <span class="slh-secret">secrets</span>. In each row they're numbered 0 to 7. Together, those 32 secrets are the **FORS secret key**.
 
-A FORS signature reveals one secret per row. Reusing the key can reveal more secrets. Its security decreases gradually as more values become public. That's why FORS is called a **few-time signature**. [FIPS 205, section 8](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=39)
+Hash each secret. The eight hashes of a row are the leaves of a tree, like in step 3. So each row gets its own root. Hash the four roots together. That's the **FORS public key**.
 
-**Which FORS key gets used?** The signer hashes the message with the public key and a value called the message randomizer, `R`. One part of the resulting digest picks the bottom leaf and its FORS key. Another part picks a secret in each row. The signature includes `R`, so the verifier can compute the same digest. Two messages can pick the same forest. The signer never needs to keep track of which leaf it used last. That's what *stateless* means here.
-
-For the example, make four rows of eight random <span class="slh-secret">secrets</span>. In each row they're numbered 0 to 7. Together, those 32 secrets are the **FORS secret key**.
-
-Hash each secret. The eight hashes in a row are the leaves of a tree, like in step 3. Each row gets its own root. Hash the four roots together to get the **FORS public key**.
+Four trees side by side make a forest. That's where the name comes from.
 
 <ClientOnly><ForsTreeFig label="How the FORS public key is formed" /></ClientOnly>
 
-The message hash decides which secret you reveal in each row.
-
-For this example, take the first 12 bits of the message's SHA-256 hash. Split them into four chunks of three bits. Each chunk gives a number from 0 to 7, one number per row.
+**Signing.** Let's sign `release v1.0.0`. Hash it and take the first 12 bits<sup><a id="ref-bit" href="#note-bit" role="doc-noteref" aria-label="Footnote 7, bit definition">[7]</a></sup>. Cut them into four chunks of three bits. Each chunk is a number from 0 to 7, one per row.
 
 `hash("release v1.0.0")` → `3`, `2`, `5`, `3`
 
@@ -250,15 +243,11 @@ For this example, take the first 12 bits of the message's SHA-256 hash. Split th
 
 <ClientOnly><ForsFig label="You sign" :signed="['release v1.0.0']" /></ClientOnly>
 
-The FORS signature includes those four secrets **and their four Merkle paths**. In SLH-DSA-SHA2-128s, there are 14 rows of 4,096 secrets. A signature reveals 14 of those 57,344 secrets, one per row.
+You reveal the secrets themselves, not their hashes. With each secret you also send its neighbours in the tree, like the yellow boxes in step 3. The four secrets and their neighbours are the FORS signature.
 
-**Do you reveal the secret or its hash?** The secret itself. The verifier hashes it to get the leaf. Once revealed, that secret stays public.
+**Checking.** The verifier hashes each secret to get its leaf. Then it hashes up to the root of that row, one neighbour at a time. It does that for all four rows and hashes the four roots together. The result should be your FORS public key. The WOTS+ key above signed that key. Step 5 checks that part.
 
-**The verifier checks.** Each Merkle path contains neighbour hashes, like the yellow boxes in step 3. Starting with the leaf, the verifier hashes up to the root of that row. It does that for all four rows and hashes the four roots together.
-
-That gives the verifier a candidate FORS public key. Step 5 shows how to check it against the root you published. The neighbour hashes are public. The other secrets in each row stay hidden.
-
-A made-up secret hashes to a different leaf, so its path ends at a different root. And the secrets aren't connected. Revealing one tells you nothing about the others.
+**Why only you can sign.** A made-up secret hashes to a different leaf. Its path ends at a different root, so the public key comes out different. And the secrets aren't connected. Revealing one tells you nothing about the others.
 
 ::: details What can an attacker do with one signature?
 The attacker wants to sign `release v6.6.6-hacked`.
@@ -272,25 +261,31 @@ The attacker wants to sign `release v6.6.6-hacked`.
 
 One row out of four is not enough. The forgery fails.
 
-To get through, a message has to pick exactly your four revealed secrets. That's a chance of 1/8 × 1/8 × 1/8 × 1/8, or 1 in 4096.
+To get through, a message has to pick exactly your four revealed secrets. That's a chance of 1/8 × 1/8 × 1/8 × 1/8, or 1 in 4,096.
 :::
 
-Now sign a second message, `release v1.1.0`, with the same FORS key. Its four picks are `5`, `2`, `7`, `5`. Row 2 repeats the same secret. Each of the other three rows reveals a new one.
+**Signing again.** Now sign a second message with the same FORS key, `release v1.1.0`. Its picks are `5`, `2`, `7`, `5`. Row 2 picks the same secret as before. The other three rows each reveal a new one.
 
-To forge, the attacker needs exactly the secrets their message picks. But they can mix. After 279 tries they find a message that picks `5`, `2`, `7`, `3`. Three secrets from your second signature, one from your first.
+The attacker can mix secrets from both signatures. After 279 tries they find a message that picks `5`, `2`, `7`, `3`. Three secrets from your second signature, one from your first.
 
 <ClientOnly><ForsFig label="Two signatures, one key" :signed="['release v1.0.0', 'release v1.1.0']" target="release v6.6.6-evil #279" /></ClientOnly>
 
-**What changes at full size?** With SHA2-128s, two signatures from the same forest expose at most two of the 4,096 secrets in each row. For a uniformly random digest that selects that forest, the chance that all 14 picks are already public is at most (2/4,096)<sup>14</sup>, or 1 in 2<sup>154</sup>. This estimate is for that one forest.
+So FORS doesn't break at once. Every signature makes it a bit weaker. That's why it's called a **few-time signature**. [FIPS 205, section 8](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=39)
 
-The interactive demo uses a different toy grid with eight rows and 22 possible picks per row.
+**Why is that good enough?** A real SLH-DSA-SHA2-128s FORS key has 14 rows of 4,096 secrets. A signature reveals 14 of those 57,344 secrets, one per row. After two signatures the attacker knows at most two secrets per row. A message has to hit a known secret in all 14 rows. That's a chance of 1 in 2<sup>154</sup> per try.
 
-1. Press **Sign** and look at which cells became public. You can stop the **Brute-force** search with **Stop**.
-2. Press **× 10** to sign ten more messages with the same key. Look at how much of each row is public now.
+**Which FORS key gets used?** There isn't just one. Every bottom WOTS+ key has its own FORS key under it. To sign, you hash your message together with your public key and a random value `R`. The result is the message **digest**<sup><a id="ref-digest" href="#note-digest" role="doc-noteref" aria-label="Footnote 8, digest definition">[8]</a></sup>. Part of the digest picks the bottom leaf, and with it the FORS key. The rest picks one secret in each row. `R` goes into the signature, so the verifier gets the same digest.
+
+So you never keep a counter of which keys you used. That's the S in SLH-DSA: **stateless**. Two messages can land on the same FORS key. That's fine, it can take a few signatures.
+
+Here is an interactive demo with a bigger toy: eight rows of 22 secrets. Try this:
+
+1. Press **Sign**. Then **Brute-force**. It just keeps counting. Press **Stop**.
+2. Press **× 10** to sign ten more messages with the same key. **Brute-force** again. Now it finds one, usually within a few thousand tries. **Forge** it.
 
 <ClientOnly><ForsLab /></ClientOnly>
 
-This demo shows one forest. SLH-DSA-SHA2-128s has 2<sup>63</sup> of them, one under each bottom leaf.
+This demo shows one FORS key. SLH-DSA-SHA2-128s has 2<sup>63</sup> of them, one under each bottom leaf.
 
 ## 5. Putting it all together
 
@@ -349,6 +344,14 @@ The bottom WOTS+ key signs the FORS public key. Each higher WOTS+ key signs the 
         <strong>WOTS+</strong> stands for <em>Winternitz One-Time Signature Plus</em>. It uses hash chains to sign one distinct value per key pair.
         <a href="#ref-wots" role="doc-backlink" aria-label="Back to WOTS+ in section 2">↩</a>
     </li>
+    <li id="note-seed" tabindex="-1">
+        <strong>Public seed</strong>: a random value that is part of your public key. It goes into every hash, so your hashes differ from everyone else's, even for the same inputs. It doesn't need to be secret.
+        <a href="#ref-seed" role="doc-backlink" aria-label="Back to public seed in section 3">↩</a>
+    </li>
+    <li id="note-addr" tabindex="-1">
+        <strong>Address</strong>: every hash is also told where it sits: which layer, which tree, which key, which chain or node. So no two hashes in the whole structure get the same input. FIPS 205 calls it <code>ADRS</code>.
+        <a href="#ref-addr" role="doc-backlink" aria-label="Back to address in section 3">↩</a>
+    </li>
     <li id="note-xmss" tabindex="-1">
         <strong>XMSS</strong> stands for <em>eXtended Merkle Signature Scheme</em>. In SLH-DSA, an XMSS signature combines a WOTS+ signature with the Merkle path from its public key to the tree root.
         <a href="#ref-xmss" role="doc-backlink" aria-label="Back to XMSS in section 3">↩</a>
@@ -356,5 +359,13 @@ The bottom WOTS+ key signs the FORS public key. Each higher WOTS+ key signs the 
     <li id="note-fors" tabindex="-1">
         <strong>FORS</strong> stands for <em>Forest of Random Subsets</em>. It signs part of the message digest by revealing one secret and its Merkle path per tree. Reusing the same forest can expose more of its secrets.
         <a href="#ref-fors" role="doc-backlink" aria-label="Back to FORS in section 4">↩</a>
+    </li>
+    <li id="note-bit" tabindex="-1">
+        <strong>Bit</strong>: the smallest piece of data, a 0 or a 1. Three bits count from 0 (<code>000</code>) to 7 (<code>111</code>). One hex digit is four bits.
+        <a href="#ref-bit" role="doc-backlink" aria-label="Back to bit in section 4">↩</a>
+    </li>
+    <li id="note-digest" tabindex="-1">
+        <strong>Digest</strong>: the output of a hash function. In SLH-DSA, the message digest is the hash of your message together with <code>R</code> and your public key.
+        <a href="#ref-digest" role="doc-backlink" aria-label="Back to digest in section 4">↩</a>
     </li>
 </ol>
