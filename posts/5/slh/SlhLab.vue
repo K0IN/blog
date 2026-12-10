@@ -29,6 +29,9 @@ function newKey() {
 // What the verifier computes from the message, the signature and the public key.
 const seen = computed(() => verifyTrace(wrapMessage(utf8(signedMessage.value)), decodeSig(P, bytes.value)!, keys.value.pk));
 
+// Same numbering as the squares in the drawing: FORS key = bottom leaf.
+const forsKey = computed(() => Number(seen.value.idxTree) * 2 ** P.hp + seen.value.idxLeaf);
+
 const rows = computed(() => seen.value.layers.map(layer => ({
     layer: layer.layer,
     cells: [
@@ -106,7 +109,7 @@ doSign();
         <div class="slh-side neutral">
             <div class="slh-role">Verifier</div>
             <div class="slh-muted">
-                Digest selects FORS leaves {{ seen.indices.join(', ') }} · bottom tree {{ seen.idxTree }}, leaf {{ seen.idxLeaf }}
+                Digest picks FORS key {{ forsKey }} (under layer 0, tree {{ seen.idxTree }}, leaf {{ seen.idxLeaf }}) and in it secrets {{ seen.indices.join(', ') }}, one per row
             </div>
             <table class="slh-table">
                 <thead>
