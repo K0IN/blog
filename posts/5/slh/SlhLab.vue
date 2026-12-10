@@ -7,7 +7,9 @@ import HyperTree from './HyperTree.vue';
 import './lab.css';
 
 const P = TOY;
-const segments = sigSegments(P);
+// The first 16 bytes are R in FIPS 205. The post never uses that name, so
+// the bar calls them by what they do: they go into the hash that picks the path.
+const segments = sigSegments(P).map(s => (s.id === 'r' ? { ...s, label: 'picks the path' } : s));
 
 const keys = shallowRef(keygen(P, true));
 const message = ref('firmware 2.4.1');
@@ -53,26 +55,39 @@ const toyCount = secretCount(P);
 const realBits = Math.log2(secretCount(SHA2_128S).total);
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-// A one line TL;DR for every step. Hover (or tap) a part of the signature
-// bar, a band of the tree or a row of the table.
+// The walk through one signature: Back / Next, or point at a part of the
+// bar, the tree or the table. Every step is explained with the live values.
 const TOP = P.d - 1;
-const TLDR: Record<string, [string, string]> = {
-    r: ['R', 'The message randomizer. This demo signs deterministically, so the same key and message give the same R.'],
-    msg: ['Message', 'Hash R, the public seed, the published root and your message. The digest selects a FORS key and one secret in each row.'],
-    fors: ['FORS', `Reveals one secret per row and its Merkle path. The verifier rebuilds the ${P.k} row roots and hashes them together to get the FORS public key.`],
-    pk: ['Published root', 'Compare the computed top root with the root in your SLH-DSA public key. If they match, the signature is valid.'],
-};
-for (let j = 0; j <= TOP; j++) {
-    const signs = j === 0 ? 'the FORS public key' : `the root of the layer ${j - 1} tree`;
-    const end = j === TOP ? 'Climbing up gives the top root.' : `Climbing up gives the root that layer ${j + 1} signs.`;
-    TLDR[`l${j}`] = [`Layer ${j}${j === TOP ? ' (top)' : ''}`, `A WOTS+ key signs ${signs}. The verifier recovers its public key from the signed value and the signature. ${end}`];
+const ORDER = ['msg', 'fors', ...Array.from({ length: P.d }, (_, j) => `l${j}`), 'pk'];
+const step = ref('msg');
+const stepIndex = computed(() => Math.max(0, ORDER.indexOf(step.value)));
+function go(by: number) {
+    step.value = ORDER[Math.min(ORDER.length - 1, Math.max(0, stepIndex.value + by))];
 }
-const step = ref<string | null>(null);
-const segStep = (id: string) => (id.startsWith('ht') ? `l${id.slice(2)}` : id);
+const segStep = (id: string) => (id.startsWith('ht') ? `l${id.slice(2)}` : id === 'r' ? 'msg' : id);
 const hover = (id: string) => ({
     onMouseenter: () => { step.value = id; },
-    onMouseleave: () => { step.value = null; },
-    onClick: () => { step.value = step.value === id ? null : id; },
+    onClick: () => { step.value = id; },
+});
+
+// Four hex digits, like the labels in the drawing.
+const short = (b: Uint8Array) => hex(b, 2);
+const explain = computed(() => {
+    const t = seen.value, picks = t.indices.join(', ');
+    const msg = signedMessage.value.length > 28 ? signedMessage.value.slice(0, 27) + '…' : signedMessage.value;
+    const out: Record<string, [string, string]> = {
+        msg: ['Hash the message', `Hash "${msg}" together with your public key and the first ${P.n} bytes of the signature. The digest picks FORS key ${forsKey.value}, and in it the secrets ${picks}.`],
+        fors: ['FORS signs the message', `FORS key ${forsKey.value} reveals the secrets ${picks}, one per row, with their neighbours. Hashing them up gives its public key ${short(t.layers[0].signed)}.`],
+        pk: ['Check', t.ok
+            ? `The verifier repeats these steps with the signature and ends at ${short(t.root)}. That's your published root, so the signature is valid.`
+            : `The verifier repeats these steps with the signature and ends at ${short(t.root)}. That's not your published root. Rejected.`],
+    };
+    for (const L of t.layers) {
+        const what = L.layer === 0 ? `the FORS public key ${short(L.signed)}` : `the layer ${L.layer - 1} root ${short(L.signed)}`;
+        const end = L.layer === TOP ? `the top root ${short(L.root)}` : `the root ${short(L.root)}`;
+        out[`l${L.layer}`] = [`Layer ${L.layer} signs`, `WOTS+ key ${L.leaf} in tree ${L.tree} signs ${what}. Its neighbours lead up to ${end}.`];
+    }
+    return out;
 });
 
 doSign();
@@ -99,11 +114,19 @@ doSign();
             </span>
         </div>
 
-        <HyperTree :trace="seen" :public-key="keys.pk.root" :step="step" @step="step = $event" />
+        <div class="walk">
+            <button @click="go(-1)" :disabled="stepIndex === 0" aria-label="previous step">← Back</button>
+            <span class="slh-muted">Step {{ stepIndex + 1 }} of {{ ORDER.length }}</span>
+            <button @click="go(1)" :disabled="stepIndex === ORDER.length - 1" aria-label="next step">Next →</button>
+        </div>
+        <div class="tldr"><strong>{{ explain[step][0] }}.</strong> {{ explain[step][1] }}</div>
 
-        <div class="tldr" :class="{ idle: !step }">
-            <template v-if="step"><strong>{{ TLDR[step][0] }}</strong> {{ TLDR[step][1] }}</template>
-            <template v-else>Hover a part of the signature, the tree or the table to see what it does.</template>
+        <HyperTree :trace="seen" :public-key="keys.pk.root" :step="step" @step="$event && (step = $event)" />
+
+        <div class="slh-legend">
+            <span><i class="slh-swatch" style="background: var(--slh-secret)"></i>everything yellow is sent in the signature</span>
+            <span><i class="slh-swatch" style="background: var(--slh-signer)"></i>the key that signs</span>
+            <span><i class="slh-swatch" style="outline: 2px solid var(--slh-public); outline-offset: -2px"></i>recomputed by the verifier</span>
         </div>
 
         <div class="slh-side neutral">
@@ -197,20 +220,23 @@ doSign();
 
 /* flat */
 .bar .seg { background: transparent; color: var(--text); border: 1px solid var(--border-color); }
-.bar .seg.r { border-top: 2px solid var(--text-muted); }
+.bar .seg.r { border-top: 2px solid var(--text-muted); flex-basis: 6rem; }
+@media (max-width: 640px) { .bar .seg.r { flex-basis: 3.2rem; } }
 .bar .seg.fors { border-top: 2px solid var(--slh-secret); }
 .bar .seg.ht { border-top: 2px solid var(--slh-signer); }
+.walk {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
 .tldr {
-    min-height: 3.2em;
+    min-height: 3em;
     font-size: 0.9em;
     border-left: 2px solid var(--text);
     padding: 0.2rem 0.7rem;
 }
 
-.tldr.idle {
-    color: var(--text-muted);
-    border-left-color: var(--slh-line);
-}
 
 .bar .seg,
 .slh-table tbody tr,
@@ -233,5 +259,9 @@ doSign();
     border-top: 1px solid var(--slh-line);
     padding-top: 0.8rem;
     font-size: 0.9em;
+}
+
+@media (max-width: 560px) {
+    .tldr { min-height: 6em; }
 }
 </style>

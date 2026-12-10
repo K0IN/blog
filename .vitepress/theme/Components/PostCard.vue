@@ -20,7 +20,7 @@ const { post } = defineProps<{
 
             <div class="blog-card-content">
                 <time class="post-date">
-                    <TimeAgo :date="post.frontmatter.date" />
+                    <TimeAgo :date="post.frontmatter.date" v-if="post.frontmatter.date" />
                 </time>
 
                 <h2 class="post-title">

@@ -81,7 +81,7 @@ function newSecret() {
                     <span class="slh-muted">→ position</span>
                     <span class="slh-mono"><b>{{ digit }}</b></span>
                 </div>
-                <div class="slh-muted">You reveal position {{ digit }}.</div>
+                <div class="slh-muted">One chain signs one digit.</div>
             </div>
 
             <div class="slh-side attacker">
@@ -111,12 +111,12 @@ function newSecret() {
                     </template>
                     <template v-else-if="verdict.kind === 'reuse'">
                         <span class="slh-bad">Forgery works.</span>
-                        It needs position {{ need }}, the same as your signature. They just copy it.
+                        Its hash starts with the same digit, and this chain only signs that one digit. They just copy your signature. Step 2 signs every digit.
                     </template>
                     <template v-else>
                         <span class="slh-ok">Forgery fails.</span>
                         It needs position {{ need }}, above your signature at {{ digit }}.
-                        That means hashing backwards. Impossible.
+                        That means hashing backwards. Practically impossible.
                     </template>
                 </div>
             </div>

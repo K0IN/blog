@@ -35,6 +35,10 @@ export default defineConfigWithTheme<{ socialLinks: { icon: IconDefinition, link
     markdown: {
         image: { lazyLoading: true },
     },
+    vite: {
+        // The dev server is reached through an SSH forward on this host.
+        server: { allowedHosts: ['1k0.in'] },
+    },
     buildEnd: () => console.log('Build completed!'),
 
     // todo build llm.txt, blog.json, rss feed, etc.

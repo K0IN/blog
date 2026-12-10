@@ -28,13 +28,10 @@ function wotsKey(skSeed: Uint8Array, leaf: number) {
     const ends = wotsSignDigits(ctx, new Array(P.len).fill(P.w - 1), adrs);
     return { ends, leaf: wotsCompress(ctx, adrs, ends) };
 }
-const mine = computed(() => wotsKey(seeds.value.sk, idx.value));
 // The attacker's own, perfectly valid WOTS+ key. It just is not in the tree.
 const evilSeed = ref(randomBytes(16));
 const evil = computed(() => wotsKey(evilSeed.value, idx.value));
 const evilLeaf = computed(() => evil.value.leaf);
-const shown = computed(() => (swap.value ? evil.value : mine.value));
-const SHOW_ENDS = 6;
 
 // What the verifier does: start at the leaf and hash upwards with the
 // sibling nodes that came with the signature.
@@ -98,7 +95,7 @@ function newTree() {
 <template>
     <div class="slh-lab">
         <div class="slh-title">
-            <span>One Merkle tree, eight WOTS+ public keys</span>
+            <span>One Merkle tree, eight leaves</span>
         </div>
 
         <svg :viewBox="`0 0 ${VB_W} ${VB_H}`" role="img"
@@ -117,16 +114,8 @@ function newTree() {
             </text>
         </svg>
 
-        <div class="leafline" :class="{ evil: swap }">
-            <span class="slh-muted">leaf {{ idx }} =</span>
-            <strong class="slh-mono box">{{ hex(shown.leaf, 2) }}</strong>
-            <span class="slh-muted">= hash(</span>
-            <span v-for="(e, n) in shown.ends.slice(0, SHOW_ENDS)" :key="n" class="slh-mono end">{{ hex(e, 2) }}</span>
-            <span class="slh-muted">… ) the {{ shown.ends.length }} chain ends of {{ swap ? "the attacker's" : 'one' }} WOTS+ key</span>
-        </div>
-
         <div class="slh-legend">
-            <span><i class="slh-swatch" style="background: var(--slh-signer)"></i>WOTS+ public key (leaf)</span>
+            <span><i class="slh-swatch" style="background: var(--slh-signer)"></i>the leaf you prove</span>
             <span><i class="slh-swatch" style="background: var(--slh-secret)"></i>authentication path</span>
             <span><i class="slh-swatch" style="outline: 2px solid var(--slh-public); outline-offset: -2px"></i>recomputed</span>
         </div>
@@ -134,15 +123,15 @@ function newTree() {
         <div class="slh-sides">
             <div class="slh-side">
                 <div class="slh-role">Signer</div>
-                <div>WOTS+ public key at leaf {{ idx }}
+                <div>Leaf {{ idx }}
                     <strong class="slh-mono" :title="hex(tree[0][idx])">{{ hex(tree[0][idx], 4) }}…</strong>
                 </div>
-                <div>Published Merkle root <span class="slh-mono" :title="hex(root)">{{ hex(root, 4) }}…</span></div>
+                <div>Signed root <span class="slh-mono" :title="hex(root)">{{ hex(root, 4) }}…</span></div>
                 <div class="slh-row"><button @click="newTree">New tree</button></div>
             </div>
             <div class="slh-side attacker">
                 <div class="slh-role">Attacker</div>
-                <label><input type="checkbox" v-model="swap" /> Use my own key as leaf {{ idx }}</label>
+                <label><input type="checkbox" v-model="swap" /> Swap leaf {{ idx }} for my own value</label>
                 <div class="slh-verdict" :class="accepted ? 'ok' : 'bad'">
                     root <span class="slh-mono">{{ hex(walk[HEIGHT], 4) }}</span> →
                     <span v-if="accepted" class="slh-ok">valid</span>
@@ -236,9 +225,4 @@ line { stroke-width: 1; }
 .leaf.evil rect { fill: color-mix(in srgb, var(--slh-attacker) 16%, transparent); }
 .leaf.evil text { fill: var(--slh-attacker); }
 
-.leafline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; font-size: 0.85em; }
-.leafline .box { border: 1px solid var(--slh-signer); color: var(--slh-signer); background: color-mix(in srgb, var(--slh-signer) 14%, transparent); padding: 0.1rem 0.5rem; }
-.leafline .end { border: 1px solid var(--slh-public); padding: 0.1rem 0.35rem; font-size: 0.9em; }
-.leafline.evil .box { border-color: var(--slh-attacker); color: var(--slh-attacker); background: color-mix(in srgb, var(--slh-attacker) 16%, transparent); }
-.leafline.evil .end { border-color: var(--slh-attacker); }
 </style>

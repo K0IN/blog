@@ -8,7 +8,11 @@ const props = withDefaults(defineProps<{
     label: string;
     leaf?: number;
     show?: 'tree' | 'sign' | 'verify' | 'attack';
-}>(), { leaf: 2, show: 'tree' });
+    /** just a tree of values: no WOTS+ grids under the leaves */
+    plain?: boolean;
+    /** write "hash(left, right)" into every box above the leaves */
+    formulas?: boolean;
+}>(), { leaf: 2, show: 'tree', plain: false, formulas: false });
 
 const P = makeParams('one tree', 16, 3, 1, 3, 4);
 const HEIGHT = P.hp;
@@ -65,9 +69,15 @@ const point = (j: number) => ({
     onClick: () => { hot.value = hot.value === j ? null : j; },
 });
 
-const VB_W = 520, VB_H = 330, BOX_W = 54, BOX_H = 26;
+// Without the WOTS+ grids the picture ends right below the leaf labels.
+const VB_W = 520, VB_H = props.plain ? 258 : 330, BOX_W = 54, BOX_H = 26;
 const x = (z: number, i: number) => (VB_W / (1 << (HEIGHT - z))) * (i + 0.5);
-const y = (z: number) => VB_H - 112 - z * 64;
+const y = (z: number) => VB_H - (props.plain ? 40 : 112) - z * 64;
+// With formulas, the boxes above the leaves get a second line and more room.
+const wide = (z: number) => props.formulas && z > 0;
+const bw = (z: number) => (wide(z) ? 114 : BOX_W);
+const bh = (z: number) => (wide(z) ? 40 : BOX_H);
+const formula = (z: number, i: number) => `hash(${hex(tree.value[z - 1][2 * i], 2)}, ${hex(tree.value[z - 1][2 * i + 1], 2)})`;
 // A tiny step 2 grid under every leaf: 6 chains, the ends at the bottom.
 const MINI_W = 40, MINI_H = 30, MINI_COLS = 6;
 
@@ -98,7 +108,7 @@ const edges = computed(() => {
         for (let i = 0; i < 1 << (HEIGHT - z); i++) {
             const pos = props.leaf >> z;
             out.push({
-                x1: x(z, i), y1: y(z) - BOX_H / 2, x2: x(z + 1, i >> 1), y2: y(z + 1) + BOX_H / 2,
+                x1: x(z, i), y1: y(z) - bh(z) / 2, x2: x(z + 1, i >> 1), y2: y(z + 1) + bh(z + 1) / 2,
                 on: active.value && (i === pos || i === (pos ^ 1)),
             });
         }
@@ -115,11 +125,16 @@ const edges = computed(() => {
             <line v-for="(e, n) in edges" :key="n" :x1="e.x1" :y1="e.y1" :x2="e.x2" :y2="e.y2" :class="{ on: e.on }" />
             <template v-for="z in HEIGHT + 1" :key="z">
                 <g v-for="(_, i) in tree[z - 1]" :key="i" :class="[kind(z - 1, i), { hot: isHot(z - 1, i), dim: hot !== null && !isHot(z - 1, i) }]">
-                    <rect :x="x(z - 1, i) - BOX_W / 2" :y="y(z - 1) - BOX_H / 2" :width="BOX_W" :height="BOX_H" />
-                    <text :x="x(z - 1, i)" :y="y(z - 1) + 4.5" text-anchor="middle">{{ text(z - 1, i) }}</text>
+                    <rect :x="x(z - 1, i) - bw(z - 1) / 2" :y="y(z - 1) - bh(z - 1) / 2" :width="bw(z - 1)" :height="bh(z - 1)" />
+                    <text :x="x(z - 1, i)" :y="y(z - 1) + (wide(z - 1) ? -3 : 4.5)" text-anchor="middle">{{ text(z - 1, i) }}</text>
+                    <text v-if="wide(z - 1)" class="formula" :x="x(z - 1, i)" :y="y(z - 1) + 12" text-anchor="middle">{{ formula(z - 1, i) }}</text>
                 </g>
             </template>
-            <g v-for="i in 8" :key="'k' + i" class="mini" :class="{ mine: active && i - 1 === leaf && !hostile, theirs: hostile && i - 1 === leaf }">
+            <template v-if="plain">
+                <text v-for="i in 8" :key="'p' + i" class="hint" :class="{ mine: active && i - 1 === leaf && !hostile, theirs: hostile && i - 1 === leaf }"
+                    :x="x(0, i - 1)" :y="y(0) + BOX_H / 2 + 14" text-anchor="middle">{{ hostile && i - 1 === leaf ? 'attacker' : 'leaf ' + (i - 1) }}</text>
+            </template>
+            <g v-else v-for="i in 8" :key="'k' + i" class="mini" :class="{ mine: active && i - 1 === leaf && !hostile, theirs: hostile && i - 1 === leaf }">
                 <line class="up" :x1="x(0, i - 1)" :y1="y(0) + BOX_H / 2 + 14" :x2="x(0, i - 1)" :y2="y(0) + BOX_H / 2 + 3" />
                 <path class="tip" :d="`M ${x(0, i - 1) - 3} ${y(0) + BOX_H / 2 + 7} L ${x(0, i - 1)} ${y(0) + BOX_H / 2 + 2} L ${x(0, i - 1) + 3} ${y(0) + BOX_H / 2 + 7}`" />
                 <rect class="frame" :x="x(0, i - 1) - MINI_W / 2" :y="y(0) + 28" :width="MINI_W" :height="MINI_H" />
@@ -130,13 +145,19 @@ const edges = computed(() => {
                 </template>
                 <text class="hint" :x="x(0, i - 1)" :y="y(0) + 28 + MINI_H + 13" text-anchor="middle">{{ hostile && i - 1 === leaf ? 'attacker' : 'WOTS+ ' + (i - 1) }}</text>
             </g>
-            <text class="hint cap" :x="VB_W / 2" :y="VB_H - 6" text-anchor="middle">each bottom box = the public key of one WOTS+ key from step 2</text>
-            <text class="hint" :x="x(HEIGHT, 0) + BOX_W / 2 + 10" :y="y(HEIGHT) + 4.5">
-                <template v-if="!climbing">root = the tree's public key</template>
-                <template v-else-if="accepted">= your root {{ hex(root, 2) }} ✓</template>
-                <template v-else>≠ your root {{ hex(root, 2) }}</template>
+            <text v-if="!plain" class="hint cap" :x="VB_W / 2" :y="VB_H - 6" text-anchor="middle">each bottom box = the public key of one WOTS+ key from step 2</text>
+            <text class="hint" :x="x(HEIGHT, 0) + bw(HEIGHT) / 2 + 10" :y="y(HEIGHT) + 4.5">
+                <template v-if="!climbing">{{ formulas ? 'the root' : plain ? 'root = stands for all eight leaves' : "root = the tree's public key" }}</template>
+                <template v-else-if="accepted">= {{ plain ? 'the signed' : 'your' }} root {{ hex(root, 2) }} ✓</template>
+                <template v-else>≠ {{ plain ? 'the signed' : 'your' }} root {{ hex(root, 2) }}</template>
             </text>
         </svg>
+
+        <div v-if="show === 'verify'" class="slh-legend">
+            <span><i class="slh-swatch" style="background: var(--slh-signer)"></i>blue: the leaf you want to prove</span>
+            <span><i class="slh-swatch" style="background: var(--slh-secret)"></i>yellow: what you send along, so anyone can check that blue is part of the tree</span>
+            <span><i class="slh-swatch" style="outline: 2px solid var(--slh-public); outline-offset: -2px"></i>what the verifier computes</span>
+        </div>
 
         <div v-if="climbing" class="steps">
             <div v-for="s in steps" :key="s.j" class="step slh-mono" :class="{ on: hot === s.j }" v-bind="point(s.j)">
@@ -148,8 +169,9 @@ const edges = computed(() => {
         </div>
 
         <div v-if="climbing" class="slh-verdict" :class="accepted ? 'ok' : 'bad'">
-            <template v-if="accepted">ends at your root → <span class="slh-ok">WOTS+ key {{ leaf }} is one of yours</span></template>
-            <template v-else>ends at {{ hex(walk[HEIGHT], 2) }}, not at your root → <span class="slh-ok">rejected</span></template>
+            <template v-if="accepted && plain">ends at the signed root → <span class="slh-ok">leaf {{ leaf }} is part of the tree</span></template>
+            <template v-else-if="accepted">ends at your root → <span class="slh-ok">WOTS+ key {{ leaf }} is one of yours</span></template>
+            <template v-else>ends at {{ hex(walk[HEIGHT], 2) }}, not at {{ plain ? 'the signed' : 'your' }} root → <span class="slh-ok">rejected</span></template>
         </div>
     </figure>
 </template>
@@ -163,6 +185,7 @@ line.on { stroke: var(--text-muted); }
 rect { fill: transparent; stroke: var(--border-color); stroke-width: 1; }
 text { fill: var(--text-muted); font-family: var(--slh-mono); font-size: 13px; }
 text.hint { font-size: 10px; letter-spacing: 0.06em; }
+g text.formula { font-size: 10.5px; fill: var(--text-muted); font-weight: 400; }
 .root rect { stroke: var(--slh-public); }
 .root text { fill: var(--text); }
 .leaf rect { stroke: var(--slh-signer); fill: color-mix(in srgb, var(--slh-signer) 14%, transparent); }
@@ -185,6 +208,8 @@ g.hot rect { stroke-width: 2.5; }
 .mini.theirs .frame { stroke: var(--slh-attacker); }
 .mini.theirs text, text.cap { fill: var(--text-muted); }
 .mini.theirs text { fill: var(--slh-attacker); }
+text.hint.mine { fill: var(--slh-signer); }
+text.hint.theirs { fill: var(--slh-attacker); }
 
 .steps { display: grid; gap: 0.2rem; font-size: 0.85em; }
 .step { cursor: pointer; padding: 0.15rem 0.5rem; border-left: 1px solid var(--slh-line); color: var(--text-muted); }
