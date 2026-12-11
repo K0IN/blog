@@ -34,6 +34,7 @@ const seen = computed(() => verifyTrace(wrapMessage(utf8(signedMessage.value)), 
 // Same numbering as the squares in the drawing: FORS key = bottom leaf.
 const forsKey = computed(() => Number(seen.value.idxTree) * 2 ** P.hp + seen.value.idxLeaf);
 
+const COLUMNS = ['WOTS+ input', 'Recovered WOTS+ public key', 'Merkle root'];
 const rows = computed(() => seen.value.layers.map(layer => ({
     layer: layer.layer,
     cells: [
@@ -138,15 +139,13 @@ doSign();
                 <thead>
                     <tr>
                         <th scope="col">Layer</th>
-                        <th scope="col">WOTS+ input</th>
-                        <th scope="col">Recovered WOTS+ public key</th>
-                        <th scope="col">Merkle root</th>
+                        <th v-for="c in COLUMNS" :key="c" scope="col">{{ c }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="row in rows" :key="row.layer" :class="{ on: step === 'l' + row.layer }" v-bind="hover('l' + row.layer)">
                         <th scope="row">{{ row.layer }}</th>
-                        <td v-for="cell in row.cells" :key="cell.label">
+                        <td v-for="(cell, n) in row.cells" :key="cell.label" :data-column="COLUMNS[n]">
                             <div class="slh-muted">{{ cell.label }}</div>
                             <span class="slh-mono" :title="hex(cell.value)">{{ hex(cell.value, 6) }}…</span>
                         </td>
@@ -263,5 +262,65 @@ doSign();
 
 @media (max-width: 560px) {
     .tldr { min-height: 6em; }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+    .bar { min-height: 3.6rem; }
+    .bar .seg span, .bar .seg small { font-size: 0.69rem; }
+    .walk { justify-content: space-between; }
+    .tldr { font-size: 1em; min-height: 7.5em; }
+
+    /* Four columns leave three letters per line. Each layer becomes a block
+       instead, with the column heading written over every value. */
+    .slh-lab table.slh-table,
+    .slh-lab table.slh-table tbody {
+        display: block;
+    }
+
+    .slh-lab table.slh-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .slh-lab table.slh-table tbody tr {
+        display: grid;
+        gap: 0.55rem;
+        padding: 0.75rem 0.5rem;
+        margin: 0 -0.5rem;
+        border-bottom: 1px solid var(--slh-line);
+    }
+
+    .slh-lab table.slh-table tbody th,
+    .slh-lab table.slh-table tbody td {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
+        gap: 0.1rem 0.75rem;
+        padding: 0;
+        border: 0;
+    }
+
+    .slh-lab table.slh-table tbody th {
+        display: block;
+        color: var(--text);
+    }
+
+    .slh-lab table.slh-table tbody th::before {
+        content: 'Layer ';
+    }
+
+    .slh-lab table.slh-table tbody td::before {
+        content: attr(data-column);
+        grid-column: 1 / -1;
+        font-family: var(--slh-mono);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+    }
 }
 </style>

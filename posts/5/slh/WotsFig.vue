@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import {
     Adrs, Ctx, TOY, WOTS_HASH, base2b, chain, checksumDigits, eq, hex, sha256, utf8,
     wotsAdvance, wotsCompress, wotsPkFromDigits, wotsSignDigits, type KnownNode,
 } from './core';
+import { usePoint } from './responsive';
 import './lab.css';
 
 // A still picture of the WOTS+ lab: same maths, fixed key, no controls.
@@ -59,12 +60,8 @@ const attempt = computed(() => {
 });
 
 // Hovering (or tapping) a digit points at its cell in the grid.
-const hot = ref<{ c: number; pos: number } | null>(null);
-const point = (c: number, pos: number) => ({
-    onMouseenter: () => { hot.value = { c, pos }; },
-    onMouseleave: () => { hot.value = null; },
-    onClick: () => { hot.value = hot.value?.c === c && hot.value.pos === pos ? null : { c, pos }; },
-});
+const { hot, point: pointAt } = usePoint<{ c: number; pos: number }>((a, b) => a.c === b.c && a.pos === b.pos);
+const point = (c: number, pos: number) => pointAt({ c, pos });
 
 function cellClass(c: number, pos: number) {
     const k = known.value?.[c];
@@ -144,7 +141,7 @@ function cellText(c: number, pos: number) {
 </template>
 
 <style scoped>
-.fig { --slh-m1: var(--slh-signer); --slh-m2: oklch(0.72 0.1 310); margin-left: 0; margin-right: 0; }
+.fig { --slh-m1: var(--slh-signer); --slh-m2: var(--slh-second); margin-left: 0; margin-right: 0; }
 .strips { display: grid; gap: 0.35rem; }
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; font-size: 0.85em; }
 .who { font-family: var(--slh-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--c); min-width: 8.5rem; }
@@ -178,4 +175,16 @@ function cellText(c: number, pos: number) {
 .node.dim { opacity: 0.3; }
 .node.hot { outline: 2px solid var(--text); outline-offset: 1px; opacity: 1; }
 .colhead.on, .rowlabel.on { color: var(--text); font-weight: 700; }
+
+/* Phones: taller rows, larger letters, digits big enough to tap. */
+@media (max-width: 640px) {
+    .strips { gap: 0.7rem; }
+    .who { font-size: 0.72rem; }
+    .rest { font-size: 0.9em; }
+    .strip .slh-digit { width: 2.1rem; height: 2.1rem; font-size: 1rem; }
+    .strip .slh-digits { gap: 4px; }
+    .node { height: 1.5rem; font-size: 0.78rem; }
+    .colhead, .rowlabel { font-size: 0.7rem; }
+    .colhead { padding-bottom: 2px; }
+}
 </style>

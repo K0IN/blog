@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { Adrs, Ctx, FORS_TREE, TOY, base2b, eq, forsPkFromSig, forsSign, hex, sha256, utf8, type ForsItem } from './core';
+import { usePoint } from './responsive';
 import './lab.css';
 
 // A still picture of the FORS lab: same maths, fixed key, no controls.
@@ -50,12 +51,8 @@ const attempt = computed(() => {
 });
 
 // Hovering (or tapping) a group of bits points at its box in the grid.
-const hot = ref<{ t: number; index: number } | null>(null);
-const point = (t: number, index: number) => ({
-    onMouseenter: () => { hot.value = { t, index }; },
-    onMouseleave: () => { hot.value = null; },
-    onClick: () => { hot.value = hot.value?.t === t && hot.value.index === index ? null : { t, index }; },
-});
+const { hot, point: pointAt } = usePoint<{ t: number; index: number }>((a, b) => a.t === b.t && a.index === b.index);
+const point = (t: number, index: number) => pointAt({ t, index });
 
 function cellClass(t: number, index: number) {
     const r = revealed.value[t].get(index);
@@ -123,7 +120,7 @@ function cellClass(t: number, index: number) {
 </template>
 
 <style scoped>
-.fig { --slh-m1: var(--slh-signer); --slh-m2: oklch(0.72 0.1 310); margin-left: 0; margin-right: 0; }
+.fig { --slh-m1: var(--slh-signer); --slh-m2: var(--slh-second); margin-left: 0; margin-right: 0; }
 .strips { display: grid; gap: 0.35rem; }
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; font-size: 0.85em; }
 .who { font-family: var(--slh-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--c); min-width: 8.5rem; }
@@ -151,7 +148,19 @@ function cellClass(t: number, index: number) {
 .node.hot { outline: 2px solid var(--text); outline-offset: 1px; opacity: 1; }
 @media (max-width: 560px) {
     .msg, .who { min-width: 100%; }
-    .node { font-size: 0.55rem; }
-    .grid { gap: 2px; }
+}
+
+/* Phones: the letters in the boxes are as large as eight boxes in a row
+   allow (cqi = 1% of the width of the grid), and the bit groups are big
+   enough to tap. */
+@media (max-width: 640px) {
+    .strips { gap: 0.7rem; }
+    .who { font-size: 0.72rem; }
+    .groups { gap: 4px; }
+    .group { padding: 0.35rem 0.5rem; }
+    .grid { container-type: inline-size; gap: 2px; }
+    .node { height: 2rem; font-size: clamp(0.6rem, 3.7cqi, 0.72rem); }
+    .colhead, .rowlabel { font-size: 0.7rem; }
+    .colhead { padding-bottom: 2px; }
 }
 </style>

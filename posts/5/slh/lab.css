@@ -10,6 +10,9 @@
     --slh-attacker: var(--danger);
     --slh-public: var(--success);
     --slh-secret: var(--secondary);
+    /* yellow where it is text, and the colour of a second message */
+    --slh-secret-ink: var(--slh-secret);
+    --slh-second: oklch(0.72 0.1 310);
     --slh-mono: 'Fira Code', 'SF Mono', Monaco, 'Roboto Mono', ui-monospace, monospace;
     --slh-line: var(--border-color);
 
@@ -26,6 +29,21 @@
     min-width: 0;
 }
 
+/* On the light page the colours above are too pale to read. They keep
+   their hue and get darker. Yellow can't: dark yellow is brown, and the
+   legends call it yellow. So boxes and lines get a gold, and only yellow
+   text gets the darker tone. */
+@media (prefers-color-scheme: light) {
+    .slh-lab {
+        --slh-signer: oklch(0.45 0.14 268);
+        --slh-attacker: oklch(0.45 0.13 30);
+        --slh-public: oklch(0.43 0.095 160);
+        --slh-secret: oklch(0.62 0.13 88);
+        --slh-secret-ink: oklch(0.48 0.1 85);
+        --slh-second: oklch(0.47 0.15 310);
+    }
+}
+
 .slh-lab,
 .slh-lab * {
     border-radius: 0 !important;
@@ -33,9 +51,18 @@
     min-width: 0;
 }
 
+/* Phones. A lab runs out to both edges of the screen, because every pixel
+   of width makes its grids easier to read, and from 360px up nothing in it
+   is set smaller than 11px (on a 320px screen the smallest is 10px). The
+   doubled class is there to win over the figures' own margins. */
 @media (max-width: 640px) {
-    .slh-lab {
-        padding: 0.9rem;
+    .vp-doc .slh-lab.slh-lab {
+        margin-left: calc(-1 * var(--blog-space-regular));
+        margin-right: calc(-1 * var(--blog-space-regular));
+        border-left: 0;
+        border-right: 0;
+        padding: 1.1rem 0.8rem;
+        font-size: 0.9375rem;
     }
 }
 
@@ -367,4 +394,88 @@
 .vp-doc .slh-secret {
     color: var(--secondary);
     font-weight: 500;
+}
+
+@media (prefers-color-scheme: light) {
+    .vp-doc .slh-secret {
+        color: oklch(0.48 0.1 85);
+    }
+}
+
+/* Phones: larger labels, and controls big enough for a thumb. */
+@media (max-width: 640px) {
+    .slh-title,
+    .slh-role,
+    .slh-lab button,
+    .slh-lab th,
+    .slh-why strong {
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
+    }
+
+    .slh-title {
+        font-size: 0.8rem;
+        letter-spacing: 0.16em;
+        gap: 0.7rem;
+    }
+
+    .slh-legend {
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        gap: 0.5rem 1rem;
+    }
+
+    .slh-swatch {
+        width: 0.8rem;
+        height: 0.8rem;
+    }
+
+    .slh-lab button {
+        min-height: 2.75rem;
+        padding: 0.6rem 0.95rem;
+    }
+
+    /* 16px, or iOS zooms the whole page when the field gets the focus */
+    .slh-lab input[type='text'],
+    .slh-lab select {
+        font-size: 1rem;
+        padding: 0.6rem 0;
+    }
+
+    .slh-lab select {
+        padding: 0.5rem 0.6rem;
+    }
+
+    .slh-lab label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+    }
+
+    .slh-lab input[type='checkbox'],
+    .slh-lab input[type='radio'] {
+        width: 1.2rem;
+        height: 1.2rem;
+        margin: 0;
+        flex: none;
+    }
+
+    .slh-verdict {
+        font-size: 0.8125rem;
+    }
+
+    .slh-digit {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+
+    .slh-lab table.slh-table {
+        font-size: 0.8125rem;
+    }
+
+    .slh-lab table.slh-table th {
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+    }
 }

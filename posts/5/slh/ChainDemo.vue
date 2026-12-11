@@ -210,7 +210,7 @@ function newSecret() {
 }
 
 .f { color: var(--text-muted); }
-.f.secret { color: var(--slh-secret); }
+.f.secret { color: var(--slh-secret-ink); }
 
 .f sup {
     font-size: 0.75em;
@@ -309,8 +309,23 @@ function newSecret() {
 
 .attacker .derive b { color: var(--slh-attacker); }
 
+@media (max-width: 640px) {
+    .derive { font-size: 0.875rem; }
+    .head, .flow, .tag { font-size: 0.69rem; }
+}
+
+/* Phones: no room for the last column (the legend says the same), larger
+   letters, and the arrow labels may break into two lines. */
 @media (max-width: 480px) {
-    .chain { grid-template-columns: 1.2rem max-content 3.4rem 3.4rem 1fr; gap: 3px 0.4rem; font-size: 0.66rem; }
+    .chain { grid-template-columns: 1.7rem max-content 3.9rem 3.9rem 1fr; gap: 4px 0.4rem; font-size: 0.75rem; }
+    .cell { padding: 4px 0; }
+    .head { font-size: 0.69rem; letter-spacing: 0.04em; white-space: nowrap; }
+    .flow { font-size: 0.69rem; white-space: normal; line-height: 1.25; }
     .tag { display: none; }
+}
+
+@media (max-width: 350px) {
+    .chain { grid-template-columns: 1.6rem max-content 3.6rem 3.6rem 1fr; font-size: 0.69rem; }
+    .head { letter-spacing: 0; }
 }
 </style>

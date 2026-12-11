@@ -282,7 +282,7 @@ function cellClass(c: number, pos: number) {
             </span>
             <template v-for="pos in W" :key="pos">
                 <span class="rowlabel">
-                    {{ pos - 1 }}<template v-if="pos === 1"> · secret key</template><template v-if="pos === W"> · chain end</template>
+                    {{ pos - 1 }}<span v-if="pos === 1" class="what"><span class="dot"> · </span>secret key</span><span v-if="pos === W" class="what"><span class="dot"> · </span>chain end</span>
                 </span>
                 <template v-for="c in LEN1 + LEN2" :key="c">
                     <span v-if="c <= chains" class="node slh-mono" :class="cellClass(c - 1, pos - 1)">
@@ -395,7 +395,7 @@ function cellClass(c: number, pos: number) {
 }
 
 /* flat */
-.slh-lab { --slh-m1: var(--slh-signer); --slh-m2: oklch(0.72 0.1 310); }
+.slh-lab { --slh-m1: var(--slh-signer); --slh-m2: var(--slh-second); }
 .node { background: transparent; color: var(--text-muted); }
 .node.secret { box-shadow: none; }
 .node.csum { border-color: var(--slh-line); }
@@ -419,4 +419,15 @@ function cellClass(c: number, pos: number) {
 
 .pkline { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; font-size: 0.85em; }
 .pk { border: 1px solid var(--slh-public); color: var(--slh-public); padding: 0.1rem 0.5rem; }
+
+/* Phones: taller rows and larger letters. "secret key" and "chain end" go
+   under their row number, so the six chains get the width. */
+@media (max-width: 640px) {
+    .node { height: 1.6rem; font-size: 0.75rem; }
+    .colhead { font-size: 0.7rem; padding-bottom: 2px; }
+    .rowlabel { font-size: 0.7rem; white-space: normal; line-height: 1.05; }
+    .rowlabel .what { display: block; white-space: nowrap; }
+    .rowlabel .dot { display: none; }
+    .pk { padding: 0.2rem 0.55rem; }
+}
 </style>

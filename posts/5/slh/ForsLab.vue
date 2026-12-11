@@ -300,10 +300,16 @@ function cellClass(t: number, leaf: number) {
     color: var(--text);
 }
 
-@media (max-width: 560px) {
-    .trees { gap: 2px; }
-    .colhead { font-size: 0.45rem; }
-    .treelabel { font-size: 0.55rem; padding-right: 0.2rem; }
+/* Phones: 22 column numbers do not fit next to each other at a readable
+   size, so every second one moves up a line. */
+@media (max-width: 640px) {
+    .trees { gap: 2px; margin-top: 0.9rem; }
+    .colhead { display: flex; justify-content: center; font-size: 0.69rem; padding-bottom: 2px; }
+    .colhead:nth-child(odd) { transform: translateY(-1.15em); }
+    .treelabel { font-size: 0.7rem; padding-right: 0.3rem; }
     .leaf.want { outline-width: 1px; outline-offset: 0; }
+    /* the label on its own line, so the eight numbers stay in one row */
+    .needs .slh-muted { flex-basis: 100%; }
+    .needs .slh-digit { width: 2rem; }
 }
 </style>
