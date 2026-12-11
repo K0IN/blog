@@ -1,6 +1,6 @@
 ---
 title: "I discovered Gobra and fell in love with proving my code"
-date: 2026-12-11
+date: 2026-12-12
 description: I discovered Gobra and fell in love with proving my Go code instead of only testing it. It finds bugs my tests miss, and it is the pickiest way I know to define a problem for an AI.
 layout: post
 tags:
@@ -10,9 +10,9 @@ tags:
 aiAssisted: true
 ---
 
-While working at [flotte](https://flotte.sh), I discovered [Gobra](https://github.com/viperproject/gobra), and I fell in love with proving my code instead of only testing it.
+While working on [flotte](https://flotte.sh), I discovered [Gobra](https://github.com/viperproject/gobra), and I fell in love with proving my code instead of only testing it.
 
-We use it there to proof our [pam module](https://github.com/flotte-sh/pam/pull/1), which allows us to control who gets sudo by setting a specific claim in a ssh certificate, works as expected. Letting only users that present a correct and valid certificate, with the correct claims, and the correct sessions get into sudo.
+We use it to proof our [pam module](https://github.com/flotte-sh/pam/pull/1), to work as expected. Letting only users that present a correct and valid certificate, with the correct claims, and the correct sessions get into sudo.
 
 Gobra is a verifier for Go, built at [ETH Zurich](https://gobra.ethz.ch/). You write down what should always be true about a function, and Gobra tries to prove it. \
 Instead of a test that runs the code with the few inputs you came up with, a proof doesn't run anything: it reasons about every input and every path through the code at once. \
