@@ -10,9 +10,9 @@ tags:
 aiAssisted: true
 ---
 
-While working at [flotte](flotte.sh), I discovered [Gobra](https://github.com/viperproject/gobra), and I fell in love with proving my code instead of only testing it.
+While working at [flotte](https://flotte.sh), I discovered [Gobra](https://github.com/viperproject/gobra), and I fell in love with proving my code instead of only testing it.
 
-We use it there to proof our [pam module](https://github.com/flotte-sh/pam/pull/1), which allows us to controll who gets sudo by setting a specific claim in a ssh certificate, works as expected. Letting only users that present a correct and valid certificate, with the correct claims, and the correct sessions get into sudo.
+We use it there to proof our [pam module](https://github.com/flotte-sh/pam/pull/1), which allows us to control who gets sudo by setting a specific claim in a ssh certificate, works as expected. Letting only users that present a correct and valid certificate, with the correct claims, and the correct sessions get into sudo.
 
 Gobra is a verifier for Go, built at [ETH Zurich](https://gobra.ethz.ch/). You write down what should always be true about a function, and Gobra tries to prove it. \
 Instead of a test that runs the code with the few inputs you came up with, a proof doesn't run anything: it reasons about every input and every path through the code at once. \
@@ -63,8 +63,8 @@ This is good but can we do better?
 
 A user is banned or not, an admin or not, the owner or not, and the document is public or not. That's four yes/no questions, so sixteen combinations, and my tests cover five of them. I could add more tests and hope that I think of the right ones.
 
-What I do now instead is write down the rule itself, gobra calls that a contract. 
-So i will add a contract to my function like this (in comments):
+What I do now instead is write down the rule itself, Gobra calls that a contract. 
+So I will add a contract to my function like this (in comments):
 
 ```gobra [access.go]
 // contract 1: a banned user never reads anything
@@ -123,28 +123,28 @@ func GetDocument(user User, doc Document) (status int, body string) {
 
 Gobra finds `0` errors now.\
 It isn't free, though.\
-Gobra proves what I wrote down, not what I meant ([shoutout to openai](https://www.kcl.ac.uk/news/openais-navier-stokes-proof-called-into-question?utm_source=chatgpt.com) and [lean](https://cr.yp.to/proofs/falseccp.html)) (this is hard btw).\
+Gobra proves what I wrote down, not what I meant ([shoutout to OpenAI](https://www.kcl.ac.uk/news/openais-navier-stokes-proof-called-into-question?utm_source=chatgpt.com) and [Lean](https://cr.yp.to/proofs/falseccp.html)) (this is hard btw).\
 So I still write tests, I just don't rely on them alone anymore.
 
-## contracts, not only tests
+## Contracts, not only tests
 
 > "A test specifies expected behavior through **concrete examples**, whereas a formal contract specifies behavioral requirements **over the entire admissible input domain**. It is difficult to express the intended semantics of a piece of software more precisely." \
 > \- GPT-6.3-Astra (2026)
 
 That matters even more when an AI writes the code. "Make the tests pass" is satisfied by the version with the bug. "A banned user never reads anything", written as a contract, is not, and there is no way to make it pass without solving the problem.
 
-Also with with ai we where able to proof our larger codebase (private) with gobra compleetly, from reading db, over login, to issuing correct certs to a user.\
-Proofs really help us, be confident about the work of ai, while giving us a language we can model our requirements in.
+Also with AI we were able to proof our larger codebase (private) with Gobra completely, from reading db, over login, to issuing correct certs to a user.\
+Proofs really help us, be confident about the work of AI, while giving us a language we can model our requirements in.
 
 ## Want to try it?
 
-Gobra fits *really* nice into go, and makes it realy easy to write proofs.\
-I also tried lean myself, but gobra is just so much easier to write and you dont have to think about converting go to lean code.\
+Gobra fits *really* nice into Go, and makes it really easy to write proofs.\
+I also tried Lean myself, but Gobra is just so much easier to write and you don't have to think about converting Go to Lean code.\
 Also cause the contracts live in comments, the code stays in sync with the proof, which is **very** nice.\
-Getting started ai helped me alot learning, and also automatically proofing parts of my code.\
-I also recommend the [The Gobra book](https://viperproject.github.io/gobra-book/), and there's a [VS Code extension](https://marketplace.visualstudio.com/items?itemName=viper-admin.gobra-ide) too.
+Getting started AI helped me a lot learning, and also automatically proofing parts of my code.\
+I also recommend [The Gobra book](https://viperproject.github.io/gobra-book/), and there's a [VS Code extension](https://marketplace.visualstudio.com/items?itemName=viper-admin.gobra-ide) too.
 
-## Also related: whats happening in the field
+## Also related: what's happening in the field
 
-[Formalizing cpython and finding 400+ bugs](https://broyojo.com/python-formalization/)\
-[(google) AlphaProof formalizing signals protocol](https://deepmind.google/blog/introducing-alphaproof-code/)
+[Formalizing CPython and finding 400+ bugs](https://broyojo.com/python-formalization/)\
+[(Google) AlphaProof formalizing Signal's protocol](https://deepmind.google/blog/introducing-alphaproof-code/)
