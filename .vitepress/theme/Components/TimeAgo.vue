@@ -1,9 +1,9 @@
 <template>
-    <span :title="formattedDate">{{ timeAgoText }}</span>
+    <span :title="live ? formattedDate : absoluteDate">{{ live ? timeAgoText : absoluteDate }}</span>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { format } from 'timeago.js';
 
 const props = defineProps({
@@ -33,4 +33,17 @@ const timeAgoText = computed(() => {
         return props.fallbackText;
     }
 });
+
+// "2 days ago" is only true at the moment it is worked out. The pages are
+// built once and read for years, so the built page carries the date itself
+// (the same text on the build machine and in every browser), and the reader's
+// browser turns it into "2 days ago" once the page runs.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const absoluteDate = computed(() => {
+    const d = date.value;
+    if (!(d instanceof Date) || Number.isNaN(d.getTime())) return props.fallbackText;
+    return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+});
+const live = ref(false);
+onMounted(() => { live.value = true; });
 </script>

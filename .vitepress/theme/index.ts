@@ -3,6 +3,7 @@ import { VPBadge } from 'vitepress/theme'
 import './styles/style.css'
 import './styles/vp-components.css'
 import Layout from './Layout.vue'
+import { installTouch } from './touch'
 
 // Font Awesome setup
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -21,5 +22,8 @@ export default {
 
         // Register FontAwesome
         app.component('FontAwesomeIcon', FontAwesomeIcon)
+
+        // Taps for the things that only react to hover (client only)
+        installTouch()
     }
 } satisfies Theme;

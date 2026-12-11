@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useData } from 'vitepress';
+import { useData, useRoute } from 'vitepress';
 import { Ref } from 'vue';
 import type { PostFrontmatter } from '../post-type';
 
@@ -11,6 +11,10 @@ import Comments from '../Components/Comments.vue';
 const { frontmatter }: { frontmatter: Ref<PostFrontmatter> } = useData() as unknown as {
     frontmatter: Ref<PostFrontmatter>;
 };
+
+// Going from post to post keeps this layout mounted. The comment box loads
+// the thread for the page it was created on, so it is created again per page.
+const route = useRoute();
 </script>
 
 <template>
@@ -20,7 +24,7 @@ const { frontmatter }: { frontmatter: Ref<PostFrontmatter> } = useData() as unkn
             <ContentWithScopedStyle />
         </main>
         <ArticleFooter :frontmatter="frontmatter" />
-        <Comments />
+        <Comments :key="route.path" />
     </article>
 </template>
 

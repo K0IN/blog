@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faArrowLeft, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import Tags from '../Components/Tags.vue';
 import TimeAgo from '../Components/TimeAgo.vue';
 import { PostFrontmatter } from '../post-type';
+import { isMouseClick } from '../touch';
 
 interface Props {
     frontmatter: PostFrontmatter;
@@ -12,6 +13,26 @@ interface Props {
 
 const props = defineProps<Props>();
 const tags = computed(() => props.frontmatter?.tags ?? []);
+
+// The note about AI use explains itself on hover. A finger has no hover, so
+// a tap (or Enter) opens and closes it instead.
+const note = ref<HTMLElement | null>(null);
+const noteOpen = ref(false);
+function toggleNote(e: Event) {
+    // a mouse already has hover: only keys and fingers open the note this way
+    if (e.type === 'click' && isMouseClick(e)) return;
+    noteOpen.value = !noteOpen.value;
+}
+function closeNote(e: Event) {
+    if (!note.value?.contains(e.target as Node)) noteOpen.value = false;
+}
+watch(noteOpen, open => {
+    if (open) document.addEventListener('pointerdown', closeNote);
+    else document.removeEventListener('pointerdown', closeNote);
+});
+onBeforeUnmount(() => {
+    if (typeof document !== 'undefined') document.removeEventListener('pointerdown', closeNote);
+});
 </script>
 
 <template>
@@ -23,8 +44,10 @@ const tags = computed(() => props.frontmatter?.tags ?? []);
         <h1 class="title">{{ frontmatter.title }}</h1>
         <div class="date">
             <TimeAgo :date="frontmatter.date" v-if="frontmatter.date" />
-            <span v-if="frontmatter.aiAssisted" class="authorship-note" tabindex="0"
-                aria-describedby="ai-assistance-tooltip">
+            <span v-if="frontmatter.aiAssisted" ref="note" class="authorship-note" :class="{ open: noteOpen }" tabindex="0"
+                role="button" :aria-expanded="noteOpen" aria-describedby="ai-assistance-tooltip"
+                @click="toggleNote" @keydown.enter.prevent="toggleNote" @keydown.space.prevent="toggleNote"
+                @keydown.esc="noteOpen = false" @blur="noteOpen = false">
                 <FontAwesomeIcon :icon="faCircleInfo" aria-hidden="true" />
                 AI was used in this post
                 <span id="ai-assistance-tooltip" class="authorship-tooltip" role="tooltip">
@@ -46,7 +69,7 @@ const tags = computed(() => props.frontmatter?.tags ?? []);
     display: grid;
     grid-template-areas: "back-button back-button back-button"
         "title title title"
-        "date . ."
+        "date date date"
         "description description description"
         "tags tags tags";
 
@@ -90,9 +113,12 @@ const tags = computed(() => props.frontmatter?.tags ?? []);
 .date {
     grid-area: date;
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     min-height: 1.8rem;
     gap: 0.5rem;
+    /* "2 days ago" stays on one line, the note moves below it if it has to */
+    white-space: nowrap;
     font-size: var(--blog-font-size-sm);
     color: var(--text-muted);
     line-height: 1;
@@ -101,6 +127,7 @@ const tags = computed(() => props.frontmatter?.tags ?? []);
 .authorship-note {
     position: relative;
     display: inline-flex;
+    white-space: normal;
     align-items: center;
     margin: 0;
     padding: 0.38rem 0.65rem;
@@ -143,8 +170,16 @@ const tags = computed(() => props.frontmatter?.tags ?? []);
     transition: opacity var(--blog-transition-fast), transform var(--blog-transition-fast);
 }
 
-.authorship-note:hover .authorship-tooltip,
-.authorship-note:focus .authorship-tooltip {
+/* Hover and keyboard focus where there is a mouse, .open for taps. */
+@media (hover: hover) {
+    .authorship-note:hover .authorship-tooltip,
+    .authorship-note:focus .authorship-tooltip {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.authorship-note.open .authorship-tooltip {
     opacity: 1;
     transform: translateY(0);
 }
@@ -163,8 +198,27 @@ const tags = computed(() => props.frontmatter?.tags ?? []);
         gap: var(--blog-space-regular);
     }
 
+    /* a bigger target for a thumb, without moving anything */
     .back-button {
-        font-size: var(--blog-font-size-xs);
+        justify-self: start;
+        padding: 0.6rem 0.6rem 0.6rem 0;
+        margin: -0.6rem 0;
+    }
+
+    /* Anchor the tooltip to the whole row: next to the note it would run
+       off the right edge of a phone. */
+    .date {
+        position: relative;
+    }
+
+    .authorship-note {
+        position: static;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .authorship-tooltip {
+        max-width: min(18rem, 100%);
+        font-size: var(--blog-font-size-sm);
     }
 
     .title {

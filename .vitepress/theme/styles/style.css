@@ -113,3 +113,22 @@ body {
 
     height: 100vh;
 }
+
+/* The bubble that shows a title="" tooltip after a tap, see theme/touch.ts */
+.tap-title {
+    position: absolute;
+    z-index: 100;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 1rem));
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.35rem;
+    background: var(--text);
+    color: var(--bg-light);
+    font-size: var(--blog-font-size-sm);
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    box-shadow: var(--blog-shadow-md);
+}

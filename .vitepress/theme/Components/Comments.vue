@@ -30,4 +30,9 @@ onMounted(() => {
     margin: 0 auto;
     box-sizing: border-box;
 }
+
+/* utterances caps its box at 760px, which left it narrower than the text */
+.comments :global(.utterances) {
+    max-width: 100%;
+}
 </style>

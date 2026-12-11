@@ -3,6 +3,9 @@ import { faDiscord, faGithub } from '@fortawesome/free-brands-svg-icons'
 import { faEnvelope } from '@fortawesome/free-solid-svg-icons';
 import { defineConfigWithTheme, TransformContext } from 'vitepress'
 import { withBase } from './build-context';
+import { codeLanguages } from './code-languages';
+import { codeTheme } from './code-theme';
+import { codeTitle } from './code-title';
 
 
 export default defineConfigWithTheme<{ socialLinks: { icon: IconDefinition, link: string, name: string }[] }>({
@@ -21,7 +24,9 @@ export default defineConfigWithTheme<{ socialLinks: { icon: IconDefinition, link
         const head = [
             ['meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
             ['link', { rel: 'icon', href: withBase('/favicon.ico', ctx.siteData.base) }],
-            ['meta', { name: 'theme-color', content: '#ffffff' }],
+            // the browser bar takes the colour of the page (--bg-light)
+            ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#1a1a1a' }],
+            ['meta', { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#e6e6e6' }],
             ['meta', { name: 'description', content: ctx.pageData.description || ctx.siteData.description || '' }],
             ['link', { rel: 'preload', href: withBase('/assets/roboto.woff2', ctx.siteData.base), as: 'font', type: 'font/woff2', crossorigin: '' }]
         ];
@@ -34,6 +39,9 @@ export default defineConfigWithTheme<{ socialLinks: { icon: IconDefinition, link
     },
     markdown: {
         image: { lazyLoading: true },
+        theme: codeTheme,
+        shikiSetup: codeLanguages,
+        config: md => { md.use(codeTitle); },
     },
     vite: {
         // The dev server is reached through an SSH forward on this host.

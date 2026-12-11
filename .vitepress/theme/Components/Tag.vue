@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { VPBadge } from 'vitepress/theme'
 import { data as posts } from '../posts.data.ts'
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useData, useRoute } from 'vitepress';
 import { withBase } from '../../build-context.ts';
+import { isMouseClick } from '../touch';
 
 const route = useRoute();
 
@@ -18,12 +19,38 @@ const postWithSameTag = computed(() => {
     return posts.filter(post => post.frontmatter.tags && post.frontmatter.tags.includes(props.tag) && withBase(post.url, base) !== route.path);
 });
 
+// The list of related posts opens on hover. A finger has no hover, so a tap
+// (or Enter) on the tag opens and closes it instead.
+const hasList = computed(() => !!props.showRelatedPosts && postWithSameTag.value.length > 0);
+const root = ref<HTMLElement | null>(null);
+const open = ref(false);
+function toggle(e: Event) {
+    // a mouse already has hover: only keys and fingers open the list this way
+    if (!hasList.value || (e.type === 'click' && isMouseClick(e))) return;
+    open.value = !open.value;
+}
+function closeOutside(e: Event) {
+    if (!root.value?.contains(e.target as Node)) open.value = false;
+}
+function onFocusOut(e: FocusEvent) {
+    if (e.relatedTarget && !root.value?.contains(e.relatedTarget as Node)) open.value = false;
+}
+watch(open, isOpen => {
+    if (isOpen) document.addEventListener('pointerdown', closeOutside);
+    else document.removeEventListener('pointerdown', closeOutside);
+});
+watch(() => route.path, () => { open.value = false; });
+onBeforeUnmount(() => {
+    if (typeof document !== 'undefined') document.removeEventListener('pointerdown', closeOutside);
+});
 </script>
 
 <template>
-    <div :class="$style.tagsContainer">
-        <VPBadge :key="props.tag" :text="props.tag" type="tip" />
-        <div :class="$style.hover" v-if="props.showRelatedPosts && postWithSameTag.length > 0">
+    <div ref="root" :class="[$style.tagsContainer, { [$style.open]: open, [$style.hasList]: hasList }]" @focusout="onFocusOut">
+        <VPBadge :key="props.tag" :text="props.tag" type="tip" :role="hasList ? 'button' : undefined"
+            :tabindex="hasList ? 0 : undefined" :aria-expanded="hasList ? open : undefined" @click="toggle"
+            @keydown.enter.prevent="toggle" @keydown.esc="open = false" />
+        <div :class="$style.hover" v-if="hasList">
             <span>Posts with this tag:</span>
             <a v-for="post in postWithSameTag" :key="post.url" :href="withBase(post.url, base)">
                 {{ post.frontmatter.title }}
@@ -88,9 +115,40 @@ const postWithSameTag = computed(() => {
     background-color: var(--vp-c-default-soft);
 }
 
-.tagsContainer:hover .hover,
-.hover:hover {
+/* Hover where there is a mouse, .open for taps and the keyboard. */
+@media (hover: hover) {
+
+    .tagsContainer:hover .hover,
+    .hover:hover {
+        display: block;
+    }
+}
+
+.open .hover {
     display: block;
+}
+
+.hasList :global(.VPBadge) {
+    cursor: pointer;
+}
+
+/* On a phone the list hangs under the whole row of tags, as wide as the
+   text column. Hanging under its own tag it would leave the screen. */
+@media (max-width: 768px) {
+    .tagsContainer {
+        position: static;
+    }
+
+    .hover {
+        left: 0;
+        right: 0;
+        width: auto;
+        margin-top: var(--blog-space-small);
+    }
+
+    .hover a {
+        padding: 0.65rem var(--blog-space-small);
+    }
 }
 
 a {

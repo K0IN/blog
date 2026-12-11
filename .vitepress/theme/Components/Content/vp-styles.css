@@ -15,8 +15,20 @@
     --vp-c-active: var(--primary);
     --vp-c-active-hover: var(--primary-hover, var(--primary));
 
+    /* Code blocks look like the SLH-DSA figures: no fill, a hairline, grey
+       text and the same four colours. The syntax theme (.vitepress/code-theme.ts)
+       only names these variables. */
+    --blog-code-bg: transparent;
+    --blog-code-line: var(--border-color);
+    --blog-code-text: var(--text);
+    --blog-code-comment: var(--text-muted);
+    --blog-code-keyword: var(--primary);
+    --blog-code-function: var(--secondary);
+    --blog-code-string: var(--success);
+    --blog-code-number: var(--danger);
+
     /* VitePress Code Block Variables */
-    --vp-code-block-bg: var(--bg);
+    --vp-code-block-bg: var(--blog-code-bg);
 
     --vp-code-line-height: 1.7;
     --vp-code-line-warning-color: var(--vp-c-warning-soft);
@@ -24,19 +36,30 @@
     --vp-code-font-family: 'Fira Code', 'SF Mono', Monaco, 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
     --vp-code-color: var(--text);
     --vp-code-bg: var(--bg-light);
-    --vp-code-block-divider-color: var(--border-muted);
+    --vp-code-block-divider-color: var(--blog-code-line);
     --vp-code-lang-color: var(--text-muted);
     --vp-code-line-highlight-color: var(--highlight);
     --vp-code-line-number-color: var(--text-muted);
-    --vp-code-line-diff-add-color: rgba(16, 185, 129, 0.16);
-    --vp-code-line-diff-add-symbol-color: rgba(16, 185, 129, 0.8);
-    --vp-code-line-diff-remove-color: rgba(244, 63, 94, 0.16);
-    --vp-code-line-diff-remove-symbol-color: rgba(244, 63, 94, 0.8);
-    --vp-code-copy-code-border-color: var(--border-muted);
+    --vp-code-line-diff-add-color: color-mix(in oklab, var(--success) 16%, transparent);
+    --vp-code-line-diff-add-symbol-color: var(--blog-code-string);
+    --vp-code-line-diff-remove-color: color-mix(in oklab, var(--danger) 16%, transparent);
+    --vp-code-line-diff-remove-symbol-color: var(--blog-code-number);
+    --vp-code-copy-code-border-color: var(--blog-code-line);
     --vp-code-copy-code-bg: var(--bg-light);
-    --vp-code-copy-code-hover-border-color: var(--border);
-    --vp-code-copy-code-hover-bg: var(--bg);
+    --vp-code-copy-code-hover-border-color: var(--text);
+    --vp-code-copy-code-hover-bg: var(--bg-light);
     --vp-code-copy-code-active-text: var(--text);
+}
+
+/* On the light page the four colours keep their hue and get dark enough
+   to read as text. */
+@media (prefers-color-scheme: light) {
+    :root {
+        --blog-code-keyword: oklch(0.45 0.14 268);
+        --blog-code-function: oklch(0.47 0.1 80);
+        --blog-code-string: oklch(0.45 0.1 160);
+        --blog-code-number: oklch(0.47 0.13 30);
+    }
 }
 
 .vp-doc {
@@ -52,7 +75,7 @@
         position: relative;
         margin: var(--blog-space-large) 0;
         background-color: var(--vp-code-block-bg);
-        border-radius: var(--blog-radius-regular);
+        border-radius: 0;
         overflow-x: auto;
         overflow-y: hidden;
         border: 1px solid var(--vp-code-block-divider-color);
@@ -81,4 +104,104 @@
         color: var(--text);
     }
 
+}
+
+/* The language of a block, set like the small labels of the figures. */
+.vp-doc [class*='language-'] > span.lang {
+    top: 6px;
+    right: 12px;
+    font-family: var(--vp-code-font-family);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+}
+
+.vp-doc [class*='language-'] > button.copy,
+.vp-doc [class*='language-'] > button.copy.copied,
+.vp-doc [class*='language-'] > button.copy.copied::before {
+    border-radius: 0;
+}
+
+/* A block that names its file (```go [path/file.go], see .vitepress/code-title.ts)
+   gets the path as a heading, over a hairline like the titles of the figures. */
+.vp-doc [class*='language-'] > span.file {
+    display: block;
+    padding: 0.55rem 5.5rem 0.55rem 24px;
+    border-bottom: 1px solid var(--blog-code-line);
+    font-family: var(--vp-code-font-family);
+    font-size: 0.8rem;
+    line-height: 1.2rem;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.vp-doc [class*='language-'].has-file > span.lang {
+    top: 0.55rem;
+    line-height: 1.2rem;
+}
+
+/* the copy button sits under the heading, so the language can stay visible */
+.vp-doc [class*='language-'].has-file > button.copy {
+    top: calc(2.3rem + 13px);
+}
+
+.vp-doc [class*='language-'].has-file:hover > button.copy + span.lang,
+.vp-doc [class*='language-'].has-file > button.copy:focus + span.lang,
+.vp-doc [class*='language-'].has-file.tapped > button.copy + span.lang {
+    opacity: 1;
+}
+
+/* A tapped code block shows its copy button, like a hovered one does
+   (theme/touch.ts sets the class). */
+.vp-doc [class*='language-'].tapped > button.copy {
+    opacity: 1;
+}
+
+.vp-doc [class*='language-'].tapped > button.copy + span.lang {
+    opacity: 0;
+}
+
+/* Phones: slightly larger text with more air between the lines.
+   .vp-doc is doubled so these win over the VitePress defaults whatever
+   order the stylesheets end up in. */
+@media (max-width: 640px) {
+    .vp-doc.vp-doc {
+        font-size: 1.0625rem;
+        overflow-wrap: break-word;
+    }
+
+    .vp-doc.vp-doc p,
+    .vp-doc.vp-doc summary {
+        line-height: 1.7;
+    }
+
+    .vp-doc.vp-doc li {
+        line-height: 1.6;
+    }
+
+    /* code keeps its size, long lines already scroll sideways */
+    .vp-doc.vp-doc div[class*='language-'] {
+        font-size: 1rem;
+    }
+
+    .vp-doc.vp-doc th,
+    .vp-doc.vp-doc td {
+        font-size: 0.9375rem;
+        padding: 8px 12px;
+    }
+
+    .vp-doc.vp-doc .custom-block {
+        font-size: 0.9375rem;
+    }
+
+    .vp-doc.vp-doc .custom-block p,
+    .vp-doc.vp-doc .custom-block summary {
+        line-height: 1.6;
+    }
+
+    /* footnote marks: easier to hit */
+    .vp-doc.vp-doc sup a {
+        padding: 0.35em 0.3em;
+        margin: -0.35em -0.1em;
+    }
 }
