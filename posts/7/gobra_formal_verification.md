@@ -108,23 +108,100 @@ func CanRead(user User, doc Document) (ok bool) {
 	}
 	return doc.Public || doc.OwnerID == user.ID
 }
-
-// contract 2: a banned user always gets a 403
-// contract 3: a 403 never carries a document
-// @ ensures user.Banned ==> status == 403
-// @ ensures status == 403 ==> body == ""
-func GetDocument(user User, doc Document) (status int, body string) {
-	if !CanRead(user, doc) {
-		return 403, ""
-	}
-	return 200, doc.Body
-}
 ```
 
 Gobra finds `0` errors now.\
 It isn't free, though.\
 Gobra proves what I wrote down, not what I meant ([shoutout to OpenAI](https://www.kcl.ac.uk/news/openais-navier-stokes-proof-called-into-question?utm_source=chatgpt.com) and [Lean](https://cr.yp.to/proofs/falseccp.html)) (this is hard btw).\
 So I still write tests, I just don't rely on them alone anymore.
+
+## Rules for code that isn't written yet
+
+The contracts so far protect the code I have today. \
+But next month somebody (or an AI) adds an export for admins, and nothing says that one has to respect the ban too.
+
+So I write the rule down once, outside of the code, in a `spec.gobra`.
+
+```gobra [spec.gobra]
+package docs
+
+// MayRead is the rule itself: who may read which document
+ghost
+decreases
+pure func MayRead(user User, doc Document) bool {
+	return !user.Banned && (user.Admin || doc.Public || doc.OwnerID == user.ID)
+}
+
+// rule 1: a banned user never reads anything
+ghost
+requires user.Banned
+ensures  !MayRead(user, doc)
+decreases
+func bannedNeverReads(user User, doc Document) {}
+
+// an admin who is not banned may read everything
+ghost
+requires user.Admin && !user.Banned
+ensures  MayRead(user, doc)
+decreases
+func adminMayRead(user User, doc Document) {}
+```
+
+`ghost` means it only exists for the proof, its not actaul code your program will include.\
+`pure` means it has no side effects, so I can use it inside contracts.\
+`decreases` says it terminates (this is required). \
+The other two have no code at all, only a contract.\
+`requires` is the other half of a contract, it's what has to be true before the call.\
+So in the first one: if the user is banned, `MayRead` says no, and Gobra has to prove that for every user and every document. \
+If somebody changes `MayRead` later and lets the admins in first again, Gobra reports it right in the spec file.
+
+The code uses the same `requires`:
+
+```gobra [access.go]
+// Body is the only place that hands out a document
+// @ requires MayRead(user, doc)
+func Body(user User, doc Document) string {
+	return doc.Body
+}
+```
+
+Whoever calls `Body` has to prove `MayRead` first, or Gobra doesn't accept the call.
+
+Then the export arrives:
+
+```gobra [export.go]
+package docs
+
+// Export lets admins download every document
+func Export(user User, doc Document) (status int, body string) {
+	if !user.Admin {
+		return 403, ""
+	}
+	return 200, Body(user, doc)
+}
+```
+
+```console [terminal]
+$ docker run --rm -v "$PWD":/work \
+    ghcr.io/viperproject/gobra:v26.09 -p /work
+Error at: </work/export.go:8:14> Precondition of call Body(user, doc) might not hold.
+Assertion MayRead(user, doc) might not hold.
+Gobra found 1 error.
+```
+
+It's the banned admin again, this time in code that somebody else wrote (`-p` checks the whole package). The fix is to check the ban too, and the reason why `Body` is allowed can stand right in front of it:
+
+```gobra [export.go]
+	if !user.Admin || user.Banned {
+		return 403, ""
+	}
+	// @ adminMayRead(user, doc)
+	return 200, Body(user, doc)
+```
+
+That `// @` line is a call into the spec file. Gobra checks its `requires` right there and knows its `ensures` after it. This is how you can use your contracts inside a function. \
+In this small example Gobra would also find `MayRead` alone, because it can look into a `pure` function. For bigger proofs it can't always, and then this line is how the fact gets there. \
+`0` errors again. Whoever writes the next handler doesn't have to remember rule 1, and I don't have to catch it in a review. The spec file does that.
 
 ## Contracts, not only tests
 
