@@ -189,19 +189,46 @@ Assertion MayRead(user, doc) might not hold.
 Gobra found 1 error.
 ```
 
-It's the banned admin again, this time in code that somebody else wrote (`-p` checks the whole package). The fix is to check the ban too, and the reason why `Body` is allowed can stand right in front of it:
+It's the banned admin again, this time in code that somebody else wrote (`-p` checks the whole package). The fix is to check the ban too.
 
 ```gobra [export.go]
+func Export(user User, doc Document) (status int, body string) {
 	if !user.Admin || user.Banned {
 		return 403, ""
 	}
-	// @ adminMayRead(user, doc)
 	return 200, Body(user, doc)
+}
 ```
 
-That `// @` line is a call into the spec file. Gobra checks its `requires` right there and knows its `ensures` after it. This is how you can use your contracts inside a function. \
-In this small example Gobra would also find `MayRead` alone, because it can look into a `pure` function. For bigger proofs it can't always, and then this line is how the fact gets there. \
-`0` errors again. Whoever writes the next handler doesn't have to remember rule 1, and I don't have to catch it in a review. The spec file does that.
+Anyone who gets past the `if` is an admin who isn't banned, so Gobra can prove `MayRead(user, doc)` directly. That's what `adminMayRead` promises (`ensures`) and what `Body` needs (`requires`).
+
+### Can I check a contract halfway through a function?
+
+Say somebody changes `Export` so anyone who isn't banned can export public documents. Gobra still reports `0` errors. `Body` only asks if you can **read** the document. I wanted only admins to **export** it.
+
+Remember `adminMayRead` from `spec.gobra`? I can add one line to call it right where I want Gobra to check that I'm dealing with an admin.
+
+```gobra [export.go]
+func Export(user User, doc Document) (status int, body string) {
+	if user.Banned {
+		return 403, ""
+	}
+	if user.Admin || doc.Public {
+		// @ adminMayRead(user, doc)
+		return 200, Body(user, doc)
+	}
+	return 403, ""
+}
+```
+
+At the `// @` line Gobra checks what `adminMayRead` requires (`user.Admin && !user.Banned`). If that holds, it can use what the contract promises (`MayRead(user, doc)`) on the next line. The call only exists during verification.
+
+```console [terminal]
+Precondition of call adminMayRead(user, doc) might not hold.
+Assertion user.Admin might not hold.
+```
+
+The `|| doc.Public` lets a regular user into the export branch. Remove it and the same contract passes.
 
 ## Contracts, not only tests
 
